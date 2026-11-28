@@ -152,6 +152,15 @@ var STATS_COLUMNS = ["id", "datum", "gegner", "format", "einstand", "status", "e
   "doppelfehler", "servicewinner", "winner", "unforced", "forced", "ohne_kategorie"].forEach(function (n) {
   STATS_COLUMNS.push(n + "_ich", n + "_geg");
 });
+// Columns since app version 0.6.0 (1st/2nd serve, games, break points,
+// forehand/backhand). Added empty to "Matches" if no such export came yet.
+var STATS_COLUMNS_V6 = [];
+["aufschlag1_pkt", "aufschlag1_gew", "aufschlag2_pkt", "aufschlag2_gew", "return1_pkt", "return1_gew",
+  "return2_pkt", "return2_gew", "aufschlagspiele", "aufschlagspiele_gew", "returnspiele", "returnspiele_gew",
+  "breakbaelle_gegen", "breakbaelle_abgewehrt", "breakbaelle_chancen", "breakbaelle_verwertet",
+  "winner_vh", "winner_rh", "unforced_vh", "unforced_rh", "forced_vh", "forced_rh"].forEach(function (n) {
+  STATS_COLUMNS_V6.push(n + "_ich", n + "_geg");
+});
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -201,6 +210,13 @@ function setupStatistik() {
   });
   if (exists && !confirm_('Das Blatt "' + STATS_SHEET + '" wird neu aufgebaut. Eigene Änderungen darauf gehen verloren. Fortfahren?')) {
     return;
+  }
+  var newCols = STATS_COLUMNS_V6.filter(function (c) {
+    return header.indexOf(c) < 0;
+  });
+  if (newCols.length) {
+    matches.getRange(1, header.length + 1, 1, newCols.length).setValues([newCols]);
+    header = header.concat(newCols);
   }
   names.forEach(function (n) {
     var s = ss.getSheetByName(n);
@@ -457,20 +473,96 @@ function buildStats_(sheet, lists, f) {
     return first;
   };
 
-  // Performance Rating first (refers to the Bilanz row further down),
-  // key figures of the selection to its right in the same table
+  // "18/30 (60%)", "–" without data; won/total are expressions
+  var fracText = function (won, total) {
+    return "=IF((" + total + ')=0,"–",' + won + '&"/"&(' + total + ')&" ("&TEXT(' + won + "/(" + total + '),"0%")&")")';
+  };
+  var fracRow = function (label, wonMe, totalMe, wonOpp, totalOpp) {
+    return function () {
+      return [label, fracText(wonMe, totalMe), fracText(wonOpp, totalOpp), "", "", ""];
+    };
+  };
+  // same with column names, e.g. ("aufschlag1_gew", "aufschlag1_pkt")
+  var frac = function (label, won, total) {
+    return fracRow(label, sum(won + "_ich"), sum(total + "_ich"), sum(won + "_geg"), sum(total + "_geg"));
+  };
+  var subRows = []; // forehand/backhand rows below a total
+  var sub = function (key, label, base) {
+    var build = cnt("   " + label, base);
+    return add(key, function (r) {
+      subRows.push(r);
+      return build(r);
+    });
+  };
+
+  // ATP-style ratings, divided by 40 to fit the 0-10 scale (x: "_ich"/"_geg")
+  var q = function (a, b) {
+    return "IFERROR(" + a + "/(" + b + "),0)";
+  };
+  var clamp10 = function (x) {
+    return "MAX(0,MIN(10," + x + "))";
+  };
+  // Serve = % 1st serve in + % won after 1st + % won after 2nd + % service
+  // games won + aces/match - double faults/match
+  var serveRating = function (x) {
+    var s1 = sum("aufschlag1_pkt" + x), s1w = sum("aufschlag1_gew" + x);
+    var s2 = sum("aufschlag2_pkt" + x), s2w = sum("aufschlag2_gew" + x);
+    var g = sum("aufschlagspiele" + x), gw = sum("aufschlagspiele_gew" + x);
+    return "=IF(OR(" + s1 + "+" + s2 + "<" + RATING_MIN_ACTIONS + "," + g + '=0),"–",' +
+      clamp10("(" + q(s1, s1 + "+" + s2) + "+" + q(s1w, s1) + "+" + q(s2w, s2) + "+" + q(gw, g) + ")*100/40" +
+        "+(" + sum("asse" + x) + "-" + sum("doppelfehler" + x) + ")/" + nMatches + "/40") + ")";
+  };
+  // Return = % won against 1st + against 2nd serve + % return games won
+  // + % break points converted
+  var returnRating = function (x) {
+    var r1 = sum("return1_pkt" + x), r1w = sum("return1_gew" + x);
+    var r2 = sum("return2_pkt" + x), r2w = sum("return2_gew" + x);
+    var g = sum("returnspiele" + x), gw = sum("returnspiele_gew" + x);
+    var bc = sum("breakbaelle_chancen" + x), bw = sum("breakbaelle_verwertet" + x);
+    return "=IF(OR(" + r1 + "+" + r2 + "<" + RATING_MIN_ACTIONS + "," + g + '=0),"–",' +
+      clamp10("(" + q(r1w, r1) + "+" + q(r2w, r2) + "+" + q(gw, g) + "+" + q(bw, bc) + ")*100/40") + ")";
+  };
+  // Forehand/backhand = 10 * winners / (winners + unforced errors)
+  var strokeRating = function (x, h) {
+    var wn = sum("winner_" + h + x), ue = sum("unforced_" + h + x);
+    return "=IF(" + wn + "+" + ue + "<" + RATING_MIN_ACTIONS + ',"–",10*' + wn + "/(" + wn + "+" + ue + "))";
+  };
+  var ratingRow = function (label, me, opp) {
+    return function (r) {
+      formats.push(["C" + r + ":D" + r, "0.0"]);
+      return [label, me, opp, "", "", ""];
+    };
+  };
+
+  // All Performance Ratings first (Gesamt refers to the Bilanz row further
+  // down), key figures of the selection to their right in the same table
   add("ratingHead", function () {
     return ["Performance Rating (0–10)", "Ich", "Gegner", "Matches", "Siege : Niederl.", "Siegquote"];
   });
   add("ratingTop", function (r) {
     formats.push(["C" + r + ":D" + r, "0.0"], ["G" + r, "0%"]);
     return [
-      "Gewinnschläge vs. eigene Fehler",
+      "Gesamt",
       "=" + C("rating"),
       "=" + D("rating"),
       "=" + nMatches + "&IF(" + nAborted + ">0,CHAR(10)&" + nAborted + '&" abgebrochen","")',
       "=" + nWins + '&" : "&' + nLosses,
       "=IFERROR(" + nWins + "/(" + nWins + "+" + nLosses + '),"–")',
+    ];
+  });
+  add("rServe", ratingRow("Serve", serveRating("_ich"), serveRating("_geg")));
+  add("rReturn", ratingRow("Return", returnRating("_ich"), returnRating("_geg")));
+  add("rVh", ratingRow("Vorhand", strokeRating("_ich", "vh"), strokeRating("_geg", "vh")));
+  add("rRh", ratingRow("Rückhand", strokeRating("_ich", "rh"), strokeRating("_geg", "rh")));
+  add("ratingsNote", function () {
+    return [
+      "Gesamt: Gewinnschläge vs. eigene Fehler (siehe Bilanz). Serve und Return: ATP-Rating ÷ 40 – " +
+        "Serve = % 1. Aufschlag im Feld + % Punkte nach 1. + % nach 2. Aufschlag + % Aufschlagspiele gewonnen " +
+        "+ Ø Asse − Ø Doppelfehler pro Match; Return = % Punkte gegen 1. + % gegen 2. Aufschlag " +
+        "+ % Returnspiele gewonnen + % Breakbälle verwertet. Vorhand/Rückhand: 10 × Winner / (Winner + " +
+        "Unforced Errors) mit diesem Schlag. „–“ bei zu wenig Daten (weniger als " + RATING_MIN_ACTIONS +
+        " Punkte mit Angabe 1./2. Aufschlag bzw. Winner + UE).",
+      "", "", "", "", "",
     ];
   });
   add("", blank);
@@ -480,18 +572,40 @@ function buildStats_(sheet, lists, f) {
   add("head1", head("Punkte"));
   add("punkte", pctRow("Gewonnene Punkte (Anteil)", ptsMe, ptsOpp, ptsMe + "+" + ptsOpp, ptsMe + "+" + ptsOpp, true));
   add("saetze", cnt("Gewonnene Sätze", "saetze"));
-  add("", pctRow("Aufschlagpunkte gewonnen (Quote)", sum("aufschlag_gew_ich"), sum("aufschlag_gew_geg"),
-    sum("aufschlag_pkt_ich"), sum("aufschlag_pkt_geg"), false));
-  add("pointsEnd", pctRow("Returnpunkte gewonnen (Quote)", sum("return_gew_ich"), sum("return_gew_geg"),
-    sum("return_pkt_ich"), sum("return_pkt_geg"), false));
   add("", blank);
-  add("head2", head("Gewinnschläge & Fehler"));
+
+  add("headServe", head("Aufschlag"));
+  add("svPts", frac("Aufschlagpunkte gewonnen", "aufschlag_gew", "aufschlag_pkt"));
+  add("", fracRow("1. Aufschlag im Feld",
+    sum("aufschlag1_pkt_ich"), sum("aufschlag1_pkt_ich") + "+" + sum("aufschlag2_pkt_ich"),
+    sum("aufschlag1_pkt_geg"), sum("aufschlag1_pkt_geg") + "+" + sum("aufschlag2_pkt_geg")));
+  add("", frac("Punkte nach 1. Aufschlag", "aufschlag1_gew", "aufschlag1_pkt"));
+  add("", frac("Punkte nach 2. Aufschlag", "aufschlag2_gew", "aufschlag2_pkt"));
+  add("", frac("Aufschlagspiele gewonnen", "aufschlagspiele_gew", "aufschlagspiele"));
+  add("", frac("Breakbälle abgewehrt", "breakbaelle_abgewehrt", "breakbaelle_gegen"));
   add("asse", cnt("Asse", "asse"));
   add("sw", cnt("Service-Winner", "servicewinner"));
-  add("winner", cnt("Winner", "winner"));
   add("df", cnt("Doppelfehler", "doppelfehler"));
+  add("", blank);
+
+  add("headReturn", head("Return"));
+  add("rtPts", frac("Returnpunkte gewonnen", "return_gew", "return_pkt"));
+  add("", frac("Punkte gegen 1. Aufschlag", "return1_gew", "return1_pkt"));
+  add("", frac("Punkte gegen 2. Aufschlag", "return2_gew", "return2_pkt"));
+  add("", frac("Returnspiele gewonnen", "returnspiele_gew", "returnspiele"));
+  add("returnEnd", frac("Breakbälle verwertet", "breakbaelle_verwertet", "breakbaelle_chancen"));
+  add("", blank);
+
+  add("head2", head("Gewinnschläge & Fehler"));
+  add("winner", cnt("Winner", "winner"));
+  sub("", "Vorhand", "winner_vh");
+  sub("", "Rückhand", "winner_rh");
   add("ue", cnt("Unforced Errors", "unforced"));
+  sub("", "Vorhand", "unforced_vh");
+  sub("", "Rückhand", "unforced_rh");
   add("fe", cnt("Forced Errors", "forced"));
+  sub("", "Vorhand", "forced_vh");
+  sub("", "Rückhand", "forced_rh");
   add("none", cnt("Ohne Kategorie (gewonnene Punkte)", "ohne_kategorie"));
   add("", blank);
   add("head3", head("Bilanz"));
@@ -588,26 +702,43 @@ function buildStats_(sheet, lists, f) {
     return sheet.getRange(c1 + from + ":" + c2 + to);
   };
   rows(12, R.rating, "C", "G").setHorizontalAlignment("center");
-  // Performance Rating at the top: big numbers
-  rows(R.ratingTop, R.ratingTop, "B", "G").setBackground("#f1f8e9").setVerticalAlignment("middle");
-  rows(R.ratingTop, R.ratingTop, "B", "B").setFontColor("#757575").setFontStyle("italic");
-  rows(R.ratingTop, R.ratingTop, "C", "D").setFontSize(24).setFontWeight("bold");
-  rows(R.ratingTop, R.ratingTop, "C", "C").setFontColor(COLOR_ME);
-  rows(R.ratingTop, R.ratingTop, "D", "D").setFontColor(COLOR_OPP);
-  rows(R.ratingTop, R.ratingTop, "E", "G").setFontSize(13).setFontWeight("bold").setWrap(true);
-  rows(R.ratingTop, R.ratingTop, "B", "B").setWrap(true);
+  // column colors first, header rows below overwrite them
+  rows(R.ratingTop, R.rating, "C", "C").setFontColor(COLOR_ME).setFontWeight("bold");
+  rows(R.ratingTop, R.rating, "D", "D").setFontColor(COLOR_OPP).setFontWeight("bold");
+  rows(R.punkte, R.rating, "F", "G").setFontColor("#757575");
+
+  // ratings at the top: Gesamt big, the others a bit smaller,
+  // key figures merged over all rating rows
+  rows(R.ratingTop, R.rRh, "B", "G").setBackground("#f1f8e9").setVerticalAlignment("middle");
+  rows(R.ratingTop, R.rRh, "B", "B").setFontWeight("bold");
+  rows(R.ratingTop, R.ratingTop, "C", "D").setFontSize(24);
+  sheet.setRowHeight(R.ratingTop, 52);
+  rows(R.rServe, R.rRh, "C", "D").setFontSize(15);
+  [R.rServe, R.rReturn, R.rVh, R.rRh].forEach(function (r) {
+    sheet.setRowHeight(r, 30);
+  });
+  rows(R.rServe, R.rRh, "B", "D").setBorder(true, null, null, null, null, true, "#dcedc8", null);
+  ["E", "F", "G"].forEach(function (c) {
+    rows(R.ratingTop, R.rRh, c, c).merge().setFontSize(13).setFontWeight("bold").setWrap(true)
+      .setVerticalAlignment("middle");
+  });
+  rows(R.ratingTop, R.rRh, "E", "E").setBorder(null, true, null, null, null, null, "#c5e1a5", null);
   rows(R.ratingHead, R.ratingHead, "B", "G").setWrap(true).setVerticalAlignment("middle");
-  sheet.setRowHeight(R.ratingTop, 56);
-  rows(R.ratingTop, R.ratingTop, "E", "E").setBorder(null, true, null, null, null, null, "#c5e1a5", null);
-  [R.ratingHead, R.head1, R.head2, R.head3].forEach(function (r) {
+  rows(R.ratingsNote, R.ratingsNote, "B", "G").merge().setWrap(true).setFontSize(9)
+    .setFontColor("#757575").setFontStyle("italic").setVerticalAlignment("top");
+  sheet.setRowHeight(R.ratingsNote, 64);
+
+  [R.ratingHead, R.head1, R.headServe, R.headReturn, R.head2, R.head3].forEach(function (r) {
     rows(r, r, "B", "G").setBackground(COLOR_ME).setFontColor("#ffffff").setFontWeight("bold");
   });
-  [[R.punkte, R.pointsEnd], [R.asse, R.none], [R.plus, R.rating]].forEach(function (x) {
-    rows(x[0], x[1], "B", "G").setBorder(null, null, true, null, null, true, "#e0e0e0", null);
+  [[R.punkte, R.saetze], [R.svPts, R.df], [R.rtPts, R.returnEnd], [R.winner, R.none], [R.plus, R.rating]]
+    .forEach(function (x) {
+      rows(x[0], x[1], "B", "G").setBorder(null, null, true, null, null, true, "#e0e0e0", null);
+    });
+  subRows.forEach(function (r) {
+    rows(r, r, "B", "B").setFontColor("#757575").setFontStyle("italic");
+    rows(r, r, "C", "D").setFontWeight("normal");
   });
-  rows(R.punkte, R.rating, "C", "C").setFontColor(COLOR_ME).setFontWeight("bold");
-  rows(R.punkte, R.rating, "D", "D").setFontColor(COLOR_OPP).setFontWeight("bold");
-  rows(R.punkte, R.rating, "F", "G").setFontColor("#757575");
   // rating row stands out
   rows(R.rating, R.rating, "B", "G").setBackground("#e8f5e9").setFontSize(12).setFontWeight("bold");
   sheet.setRowHeight(R.rating, 36);

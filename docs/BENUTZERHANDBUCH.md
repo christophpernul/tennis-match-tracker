@@ -260,15 +260,33 @@ Mal fragt Google nach der Berechtigung). Es legt das Blatt **Statistik** an:
   zusätzlicher Spalte *Ø pro Match*. Wird ein Filter geändert, springt die
   Auswahl automatisch auf *Alle (Summe)* zurück.
 - **Aufbau:** alles untereinander in einer Spalte, damit es auch auf dem
-  Handy gut lesbar ist. Ganz oben eine Tabelle mit dem **Performance
-  Rating** von dir und vom Gegner (große Zahlen) und rechts daneben
-  Matches (davon abgebrochen), Siege : Niederlagen und Siegquote. Darunter
-  folgen die Tabellen.
-- **Übersicht Ich vs. Gegner:** gewonnene Punkte, Aufschlag- und
-  Returnpunkte jeweils mit Prozent in Klammern (z. B. `45 (64%)`), Asse,
-  Service-Winner, Winner, Doppelfehler, Unforced/Forced Errors, Bilanz
-  (Gewinnschläge vs. Fehler, Winner : UE, Performance Rating).
-- **Performance Rating (0–10):** wie gut jemand gespielt hat, gemessen an
+  Handy gut lesbar ist. Ganz oben eine Tabelle mit allen **Performance
+  Ratings** von dir und vom Gegner – Gesamt (groß), Serve, Return,
+  Vorhand, Rückhand – und rechts daneben Matches (davon abgebrochen),
+  Siege : Niederlagen und Siegquote. Darunter folgen die Tabellen.
+- **Tabellen Ich vs. Gegner:**
+  - *Punkte:* gewonnene Punkte mit Anteil in Klammern, gewonnene Sätze.
+  - *Aufschlag:* Aufschlagpunkte gewonnen, 1. Aufschlag im Feld, Punkte
+    nach 1. und nach 2. Aufschlag, Aufschlagspiele gewonnen, Breakbälle
+    abgewehrt (jeweils z. B. `18/30 (60%)`), Asse, Service-Winner,
+    Doppelfehler.
+  - *Return:* Returnpunkte gewonnen, Punkte gegen 1. und gegen 2.
+    Aufschlag, Returnspiele gewonnen, Breakbälle verwertet.
+  - *Gewinnschläge & Fehler:* Winner, Unforced Errors, Forced Errors,
+    jeweils gesamt und darunter Vorhand und Rückhand; Ohne Kategorie.
+  - *Bilanz:* Gewinnschläge vs. Fehler, Winner : UE, Performance Rating.
+- **Serve und Return Rating (0–10):** wie die ATP-Ratings, geteilt durch
+  40. Serve = % 1. Aufschlag im Feld + % Punkte nach 1. Aufschlag + %
+  Punkte nach 2. Aufschlag + % gewonnene Aufschlagspiele + Ø Asse − Ø
+  Doppelfehler pro Match. Return = % Punkte gegen 1. Aufschlag + % gegen 2.
+  Aufschlag + % gewonnene Returnspiele + % verwertete Breakbälle. Return
+  liegt dadurch immer deutlich unter Serve. „–“ bei weniger als 5 Punkten
+  mit Angabe 1./2. Aufschlag oder ohne Aufschlag- bzw. Returnspiel.
+- **Vorhand und Rückhand Rating (0–10):** 10 × Winner / (Winner +
+  Unforced Errors) mit diesem Schlag; „–“ unter 5.
+- Werte zu 1./2. Aufschlag, Spielen, Breakbällen und Vorhand/Rückhand
+  gibt es erst für Matches ab App-Version 0.6.0 (vorher 0 bzw. „–“).
+- **Performance Rating Gesamt (0–10):** wie gut jemand gespielt hat, gemessen an
   Gewinnschlägen gegen eigene Fehler, angelehnt an die *Aggressive Margin*.
   Plus = Ass + Service-Winner + Winner + vom Gegner erzwungene Fehler (FE),
   Minus = Doppelfehler + Unforced Errors, Wert = 10 × Plus / (Plus + Minus).

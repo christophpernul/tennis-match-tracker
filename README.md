@@ -216,12 +216,17 @@ Prozentwerte (z. B. Aufschlagpunkte gewonnen) im Sheet berechnen:
 Menü **🎾 Tennis → Statistik-Blatt erstellen / neu aufbauen** (aus
 `setupStatistik()` in `Code.gs`, erscheint nach dem Neuladen des Sheets).
 Erzeugt das Blatt `Statistik` mit Filtern (Gegner, Von/Bis, Status, Match),
-Ich-vs.-Gegner-Tabelle (Winner, UE, FE, Asse, DF, Aufschlag/Return,
-Bilanz), darunter Punktherkunft mit je einem Ringdiagramm. KPI
-**Performance Rating (0–10)** (zusätzlich ganz oben; alles in einer
-Spalte B–G, handytauglich)
+oben allen Ratings (Gesamt, Serve, Return, Vorhand, Rückhand) neben
+Matches/Siegen, dann Tabellen Punkte, Aufschlag, Return, Gewinnschläge &
+Fehler (gesamt/VH/RH), Bilanz, darunter Punktherkunft mit je einem
+Ringdiagramm. Alles in einer Spalte B–G (handytauglich).
+**Performance Rating Gesamt (0–10)**
 = 10 × Plus / (Plus + Minus) mit Plus = Ass + SW + Winner + FE des Gegners,
-Minus = DF + UE (normierte *Aggressive Margin*; „–“ unter 5 Aktionen). Ohne Match-Auswahl wird über
+Minus = DF + UE (normierte *Aggressive Margin*; „–“ unter 5 Aktionen).
+**Serve/Return** = ATP Serve/Return Rating ÷ 40 (Summe der vier Prozentwerte;
+Serve zusätzlich + Ø Asse − Ø DF pro Match), **Vorhand/Rückhand** = 10 × W /
+(W + UE) mit dem Schlag. Fehlen im Blatt `Matches` die Spalten von App 0.6.0,
+legt das Setup sie leer an. Ohne Match-Auswahl wird über
 alle gefilterten Matches summiert. Technik: versteckte Blätter `_Listen`
 (Dropdown-Listen) und `_Auswahl` (`FILTER` der gewählten Zeilen aus
 `Matches`, gleiche Spalten), darauf einfache `SUM`-Formeln. `onEdit` setzt
