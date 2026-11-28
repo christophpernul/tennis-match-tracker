@@ -229,6 +229,44 @@ Prozentwerte selbst berechnen, z. B. Aufschlagpunkte gewonnen:
 auf einem **eigenen Tabellenblatt** anlegen; das Blatt `Matches` wird vom
 Script beschrieben.
 
+### Statistik-Blatt
+
+Nach dem Einfügen von `Code.gs` das Sheet neu laden. Oben erscheint das
+Menü **🎾 Tennis → Statistik-Blatt erstellen / neu aufbauen** (beim ersten
+Mal fragt Google nach der Berechtigung). Es legt das Blatt **Statistik** an:
+
+- **Filter:** Gegner, Von/Bis (Datum, leer = ohne Grenze), Status
+  (alle / nur vollständige / nur abgebrochene).
+- **Match:** Auswahlliste mit allen Matches im Filter, neueste oben.
+  Bei **Alle (Summe)** werden alle Matches im Filter zusammengezählt, mit
+  zusätzlicher Spalte *Ø pro Match*. Wird ein Filter geändert, springt die
+  Auswahl automatisch auf *Alle (Summe)* zurück.
+- **Aufbau:** alles untereinander in einer Spalte, damit es auch auf dem
+  Handy gut lesbar ist. Ganz oben eine Tabelle mit dem **Performance
+  Rating** von dir und vom Gegner (große Zahlen) und rechts daneben
+  Matches (davon abgebrochen), Siege : Niederlagen und Siegquote. Darunter
+  folgen die Tabellen.
+- **Übersicht Ich vs. Gegner:** gewonnene Punkte, Aufschlag- und
+  Returnpunkte jeweils mit Prozent in Klammern (z. B. `45 (64%)`), Asse,
+  Service-Winner, Winner, Doppelfehler, Unforced/Forced Errors, Bilanz
+  (Gewinnschläge vs. Fehler, Winner : UE, Performance Rating).
+- **Performance Rating (0–10):** wie gut jemand gespielt hat, gemessen an
+  Gewinnschlägen gegen eigene Fehler, angelehnt an die *Aggressive Margin*.
+  Plus = Ass + Service-Winner + Winner + vom Gegner erzwungene Fehler (FE),
+  Minus = Doppelfehler + Unforced Errors, Wert = 10 × Plus / (Plus + Minus).
+  10 = nur Gewinnschläge, 0 = nur eigene Fehler, 5 = gleich viele. Eigene
+  Forced Errors zählen nicht als Minus, sie sind schon das Plus des Gegners.
+  Bei weniger als 5 Plus-/Minuspunkten steht „–“. In der Summe wird über
+  alle Schläge gerechnet (lange Matches zählen stärker).
+- **Woher kommen meine Punkte / wodurch verliere ich Punkte:** unter der
+  Bilanz, Anteile eigener Gewinnschläge und gegnerischer Fehler, jeweils
+  mit Ringdiagramm direkt unter der Tabelle.
+
+Alles sind Formeln: neu exportierte Matches erscheinen sofort. Die
+Hilfsblätter `_Listen` und `_Auswahl` sind ausgeblendet und dürfen nicht
+gelöscht werden. *Neu aufbauen* setzt das Blatt Statistik zurück (eigene
+Änderungen darauf gehen verloren).
+
 Wird `Code.gs` später geändert: *Bereitstellen → Bereitstellungen verwalten
 → Bearbeiten → Version: Neue Version*. Die URL bleibt gleich.
 

@@ -185,6 +185,23 @@ Danach jeweils als Paar `<name>_ich`, `<name>_geg` (Anzahl, ganze Zahlen):
 Prozentwerte (z. B. Aufschlagpunkte gewonnen) im Sheet berechnen:
 `=aufschlag_gew_ich / aufschlag_pkt_ich`.
 
+### Statistik-Blatt
+
+Menü **🎾 Tennis → Statistik-Blatt erstellen / neu aufbauen** (aus
+`setupStatistik()` in `Code.gs`, erscheint nach dem Neuladen des Sheets).
+Erzeugt das Blatt `Statistik` mit Filtern (Gegner, Von/Bis, Status, Match),
+Ich-vs.-Gegner-Tabelle (Winner, UE, FE, Asse, DF, Aufschlag/Return,
+Bilanz), darunter Punktherkunft mit je einem Ringdiagramm. KPI
+**Performance Rating (0–10)** (zusätzlich ganz oben; alles in einer
+Spalte B–G, handytauglich)
+= 10 × Plus / (Plus + Minus) mit Plus = Ass + SW + Winner + FE des Gegners,
+Minus = DF + UE (normierte *Aggressive Margin*; „–“ unter 5 Aktionen). Ohne Match-Auswahl wird über
+alle gefilterten Matches summiert. Technik: versteckte Blätter `_Listen`
+(Dropdown-Listen) und `_Auswahl` (`FILTER` der gewählten Zeilen aus
+`Matches`, gleiche Spalten), darauf einfache `SUM`-Formeln. `onEdit` setzt
+die Match-Auswahl bei Filteränderung zurück. Die Web-App ist davon nicht
+betroffen, eine neue Bereitstellung ist dafür nicht nötig.
+
 ## Regeln
 
 - Spiel: mit Vorteil oder No-Ad (bei 40:40 entscheidet ein Punkt), pro Match wählbar.
