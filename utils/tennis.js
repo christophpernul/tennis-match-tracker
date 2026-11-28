@@ -6,9 +6,19 @@
 // match = {
 //   v: 1, id, opponent, format, ad, firstServer, startedAt, finishedAt,
 //   finished, aborted,
-//   points: [{ w: "me" | "opp", c: null | "ace" | "df" | "sw" | "winner" | "ue" | "fe" }]
+//   points: [{
+//     w: "me" | "opp",                                     point winner
+//     c: null | "ace" | "df" | "sw" | "winner" | "ue" | "fe", category
+//     s: 1 | 2 (optional)       first or second serve was played
+//     h: "vh" | "rh" (optional) forehand/backhand of the shot that ended
+//                               the point (winner: point winner, ue/fe:
+//                               the player who made the error)
+//   }]
 // }
 // finished = match won by someone OR aborted by the user.
+// s and h are missing in older matches and whenever the question on the
+// watch was skipped; such points count everywhere except in the 1st/2nd
+// serve and forehand/backhand figures.
 
 export const FORMATS = {
   bo1: { label: "1 Satz", setsToWin: 1, decidingMtb: false, mtbOnly: false },
@@ -20,6 +30,9 @@ export const FORMATS = {
 export const FORMAT_ORDER = ["bo1", "bo2", "bo3", "mtb"];
 
 export const CATEGORIES = ["ace", "df", "sw", "winner", "ue", "fe"];
+
+// Categories that are followed by the forehand/backhand question.
+export const STROKE_CATEGORIES = { winner: true, ue: true, fe: true };
 
 export function other(p) {
   return p === "me" ? "opp" : "me";
@@ -103,10 +116,26 @@ function winGame(s, fmt, w) {
   }
 }
 
+// Would `x` win the current (non-tiebreak) game with the next point?
+function gamePointFor(s, ad, x) {
+  const a = s.pts[x] + 1;
+  const b = s.pts[other(x)];
+  return ad ? a >= 4 && a - b >= 2 : a >= 4;
+}
+
 function applyPoint(s, fmt, ad, p) {
   if (s.winner) return;
   const server = currentServer(s);
-  s.log.push({ w: p.w, c: p.c || null, server });
+  const inGame = !s.tiebreak; // tiebreak points belong to no service game
+  s.log.push({
+    w: p.w,
+    c: p.c || null,
+    s: p.s === 1 || p.s === 2 ? p.s : null,
+    h: p.h === "vh" || p.h === "rh" ? p.h : null,
+    server,
+    bp: inGame && gamePointFor(s, ad, other(server)), // break point
+    gameEnd: inGame && gamePointFor(s, ad, p.w), // this point ends the game
+  });
   s.pts[p.w] += 1;
   const a = s.pts[p.w];
   const b = s.pts[other(p.w)];
@@ -158,9 +187,12 @@ export function setLine(s) {
   return parts.join("  ");
 }
 
-// Which categories make sense for a point won by `winner` while `server` served.
-export function categoryOptions(winner, server) {
-  return winner === server ? ["ace", "sw", "winner", "ue", "fe"] : ["df", "winner", "ue", "fe"];
+// Which categories make sense for a point won by `winner` while `server`
+// served. With `serveKnown` (1st/2nd serve chosen before) a double fault
+// is no option any more: it is chosen in the serve question.
+export function categoryOptions(winner, server, serveKnown) {
+  if (winner === server) return ["ace", "sw", "winner", "ue", "fe"];
+  return serveKnown ? ["winner", "ue", "fe"] : ["df", "winner", "ue", "fe"];
 }
 
 function blankStats() {
@@ -177,7 +209,38 @@ function blankStats() {
     ue: 0,
     fe: 0,
     none: 0, // points won without a category
+    // serve: points with known 1st/2nd serve (DF counts as 2nd serve)
+    serve1: 0,
+    serve1Won: 0,
+    serve2: 0,
+    serve2Won: 0,
+    // return against the opponent's 1st/2nd serve
+    ret1: 0,
+    ret1Won: 0,
+    ret2: 0,
+    ret2Won: 0,
+    // games (without tiebreaks) and break points
+    svcGames: 0,
+    svcGamesWon: 0,
+    retGames: 0,
+    retGamesWon: 0,
+    bpFaced: 0, // as server
+    bpSaved: 0,
+    bpChances: 0, // as receiver
+    bpWon: 0,
+    // forehand/backhand of winners and own errors (where known)
+    winnerVh: 0,
+    winnerRh: 0,
+    ueVh: 0,
+    ueRh: 0,
+    feVh: 0,
+    feRh: 0,
   };
+}
+
+function addStroke(st, key, h) {
+  if (h === "vh") st[key + "Vh"] += 1;
+  else if (h === "rh") st[key + "Rh"] += 1;
 }
 
 // Per-player stats. Errors are counted for the player who made them
@@ -194,6 +257,25 @@ export function computeStats(match) {
     if (p.w === p.server) st[p.server].serveWon += 1;
     st[recv].returnPts += 1;
     if (p.w === recv) st[recv].returnWon += 1;
+    if (p.s) {
+      const n = p.s === 1 ? "1" : "2";
+      st[p.server]["serve" + n] += 1;
+      if (p.w === p.server) st[p.server]["serve" + n + "Won"] += 1;
+      st[recv]["ret" + n] += 1;
+      if (p.w === recv) st[recv]["ret" + n + "Won"] += 1;
+    }
+    if (p.bp) {
+      st[p.server].bpFaced += 1;
+      st[recv].bpChances += 1;
+      if (p.w === recv) st[recv].bpWon += 1;
+      else st[p.server].bpSaved += 1;
+    }
+    if (p.gameEnd) {
+      st[p.server].svcGames += 1;
+      st[recv].retGames += 1;
+      if (p.w === p.server) st[p.server].svcGamesWon += 1;
+      else st[recv].retGamesWon += 1;
+    }
     switch (p.c) {
       case "ace":
         st[p.server].ace += 1;
@@ -206,12 +288,15 @@ export function computeStats(match) {
         break;
       case "winner":
         st[p.w].winner += 1;
+        addStroke(st[p.w], "winner", p.h);
         break;
       case "ue":
         st[loser].ue += 1;
+        addStroke(st[loser], "ue", p.h);
         break;
       case "fe":
         st[loser].fe += 1;
+        addStroke(st[loser], "fe", p.h);
         break;
       default:
         st[p.w].none += 1;
@@ -235,6 +320,28 @@ export const STAT_KEYS = [
   "ue",
   "fe",
   "none",
+  "serve1",
+  "serve1Won",
+  "serve2",
+  "serve2Won",
+  "ret1",
+  "ret1Won",
+  "ret2",
+  "ret2Won",
+  "svcGames",
+  "svcGamesWon",
+  "retGames",
+  "retGamesWon",
+  "bpFaced",
+  "bpSaved",
+  "bpChances",
+  "bpWon",
+  "winnerVh",
+  "winnerRh",
+  "ueVh",
+  "ueRh",
+  "feVh",
+  "feRh",
 ];
 
 // Compact record stored in the match index (list + stats without

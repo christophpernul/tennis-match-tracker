@@ -6,8 +6,13 @@
 //   long press upper key                              -> statistics
 //   long press lower key                              -> menu: continue /
 //                                                        pause / end match
-// After every point a category overlay opens; without a choice it closes
-// after CAT_TIMEOUT_S and the point stays without category.
+// After every point an overlay asks up to three questions:
+//   1. serve:    1st / 2nd serve (/ double fault if the receiver won)
+//   2. category: how the point was won or lost (green/red columns)
+//   3. stroke:   forehand / backhand (only after winner, UE, FE)
+// "OK" or no reaction (SERVE_/CAT_/STROKE_TIMEOUT_S) skips a question;
+// the point stays, just without that piece of information. A skipped
+// serve question leads to the category question (with double fault).
 import {
   replay,
   currentServer,
@@ -16,6 +21,7 @@ import {
   categoryOptions,
   opponentName,
   summarize,
+  STROKE_CATEGORIES,
 } from "../../../utils/tennis";
 import {
   saveMatch,
@@ -36,7 +42,9 @@ import {
 const logger = DeviceRuntimeCore.HmLogger.getLogger("tennis-match");
 
 const BRIGHT_SECONDS = 1800;
+const SERVE_TIMEOUT_S = 3;
 const CAT_TIMEOUT_S = 6;
+const STROKE_TIMEOUT_S = 3;
 
 // Layout (454x454 round)
 const L = {
@@ -55,6 +63,10 @@ const L = {
   slotH: px(76),
   ovUndo: { x: px(96), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.undo },
   ovSkip: { x: px(232), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.slot },
+  // serve question: three full-width rows; stroke question: two big halves
+  serveSlot: { x: px(77), w: px(300), h: px(76), radius: px(38) },
+  strokeX: [px(52), px(230)],
+  strokeSlot: { y: px(92), w: px(172), h: px(232), radius: px(28) },
   // menu
   menuHeader: { x: px(77), y: px(34), w: px(300), h: px(56) },
   menuSlotY: [px(104), px(200), px(296)],
@@ -75,7 +87,7 @@ let match = null;
 let s = null; // replayed state
 let w = {}; // widgets
 let vib = null;
-let overlay = { open: false, cats: [], timer: null, left: 0 };
+let overlay = blankOverlay();
 let menu = { open: false, mode: "main" };
 let oppLabel = "GEGNER";
 
@@ -124,7 +136,15 @@ function render() {
   w.labelOpp.setProperty(hmUI.prop.COLOR, server === "opp" ? COLORS.server : COLORS.label);
 }
 
-// ---------- category overlay ----------
+// ---------- point overlay: serve -> category -> stroke ----------
+
+function blankOverlay() {
+  return { open: false, stage: null, cats: [], timer: null, left: 0, winner: null, server: null };
+}
+
+function sideName(who) {
+  return who === "me" ? "ICH" : oppLabel;
+}
 
 function catLabel(cat, winner) {
   const errBy = winner === "me" ? "Gegner" : "Ich";
@@ -145,10 +165,22 @@ function catLabel(cat, winner) {
   return cat;
 }
 
-function overlayWidgets() {
-  const list = [w.ovBackdrop, w.ovHeader, w.ovUndo.rect, w.ovUndo.text, w.ovSkip.rect, w.ovSkip.text];
-  for (let i = 0; i < w.slots.length; i++) list.push(w.slots[i].rect, w.slots[i].text);
+function lastPoint() {
+  return match.points[match.points.length - 1];
+}
+
+function commonWidgets() {
+  return [w.ovBackdrop, w.ovHeader, w.ovUndo.rect, w.ovUndo.text, w.ovSkip.rect, w.ovSkip.text];
+}
+
+function slotWidgets(slots) {
+  const list = [];
+  for (let i = 0; i < slots.length; i++) list.push(slots[i].rect, slots[i].text);
   return list;
+}
+
+function overlayWidgets() {
+  return commonWidgets().concat(slotWidgets(w.slots), slotWidgets(w.serveSlots), slotWidgets(w.strokeSlots));
 }
 
 function stopTimer() {
@@ -164,10 +196,10 @@ function stopTimer() {
 // The green column is always on the side of the point winner.
 // Within a set, slot i < SLOTS_PER_COL is green, the rest red.
 // Returns one category (or undefined) per slot.
-function slotCategories(winner, server) {
+function slotCategories(winner, server, serveKnown) {
   const good = [];
   const bad = [];
-  const all = categoryOptions(winner, server);
+  const all = categoryOptions(winner, server, serveKnown);
   for (let i = 0; i < all.length; i++) (POSITIVE[all[i]] ? good : bad).push(all[i]);
   const base = winner === "me" ? 0 : 2 * SLOTS_PER_COL;
   const cats = [];
@@ -178,27 +210,59 @@ function slotCategories(winner, server) {
   return cats;
 }
 
+const STAGE_TIMEOUT = { serve: SERVE_TIMEOUT_S, cat: CAT_TIMEOUT_S, stroke: STROKE_TIMEOUT_S };
+
 function openOverlay(winner, server) {
   overlay.open = true;
-  overlay.cats = slotCategories(winner, server);
-  overlay.left = CAT_TIMEOUT_S;
+  overlay.winner = winner;
+  overlay.server = server;
+  setVisible(commonWidgets(), true);
+  showStage("serve");
+}
 
-  w.ovHeader.setProperty(hmUI.prop.TEXT, "Punkt " + (winner === "me" ? "ICH" : oppLabel));
-  w.ovHeader.setProperty(hmUI.prop.COLOR, winner === "me" ? 0x64b5f6 : 0xef9a9a);
-  w.ovSkip.text.setProperty(hmUI.prop.TEXT, "OK " + overlay.left);
-  setVisible([w.ovBackdrop, w.ovHeader, w.ovUndo.rect, w.ovUndo.text, w.ovSkip.rect, w.ovSkip.text], true);
-  for (let i = 0; i < w.slots.length; i++) {
-    const cat = overlay.cats[i];
-    if (cat) w.slots[i].text.setProperty(hmUI.prop.TEXT, catLabel(cat, winner));
-    setVisible([w.slots[i].rect, w.slots[i].text], !!cat);
+function showStage(stage) {
+  const winner = overlay.winner;
+  overlay.stage = stage;
+  overlay.left = STAGE_TIMEOUT[stage];
+  setVisible(slotWidgets(w.slots).concat(slotWidgets(w.serveSlots), slotWidgets(w.strokeSlots)), false);
+
+  let header = "Punkt " + sideName(winner);
+  let color = winner === "me" ? 0x64b5f6 : 0xef9a9a;
+  if (stage === "serve") {
+    // double fault only possible if the receiver won the point
+    const df = winner !== overlay.server;
+    setVisible(slotWidgets(w.serveSlots.slice(0, 2)), true);
+    setVisible(slotWidgets(w.serveSlots.slice(2)), df);
+  } else if (stage === "cat") {
+    overlay.cats = slotCategories(winner, overlay.server, !!lastPoint().s);
+    for (let i = 0; i < w.slots.length; i++) {
+      const cat = overlay.cats[i];
+      if (cat) w.slots[i].text.setProperty(hmUI.prop.TEXT, catLabel(cat, winner));
+      setVisible([w.slots[i].rect, w.slots[i].text], !!cat);
+    }
+  } else {
+    const c = lastPoint().c;
+    header = c === "winner" ? "Winner " + sideName(winner) : catLabel(c, winner);
+    color = c === "winner" ? CAT_GREEN : CAT_RED;
+    setVisible(slotWidgets(w.strokeSlots), true);
   }
+  w.ovHeader.setProperty(hmUI.prop.TEXT, header);
+  w.ovHeader.setProperty(hmUI.prop.COLOR, color);
+  w.ovSkip.text.setProperty(hmUI.prop.TEXT, "OK " + overlay.left);
 
   stopTimer();
   overlay.timer = timer.createTimer(1000, 1000, () => {
     overlay.left -= 1;
-    if (overlay.left <= 0) closeOverlay();
+    if (overlay.left <= 0) skipStage();
     else w.ovSkip.text.setProperty(hmUI.prop.TEXT, "OK " + overlay.left);
   }, {});
+}
+
+// "OK" or timeout: go on without the answer to this question.
+function skipStage() {
+  if (!overlay.open) return;
+  if (overlay.stage === "serve") showStage("cat");
+  else closeOverlay();
 }
 
 // Hide without the jump to the statistics.
@@ -206,6 +270,7 @@ function hideOverlay() {
   stopTimer();
   if (!overlay.open) return;
   overlay.open = false;
+  overlay.stage = null;
   setVisible(overlayWidgets(), false);
 }
 
@@ -215,14 +280,38 @@ function closeOverlay() {
   if (match.finished) showStats();
 }
 
-function pickCategory(i) {
-  if (!overlay.open) return;
-  const cat = overlay.cats[i];
-  if (!cat) return;
-  match.points[match.points.length - 1].c = cat;
+function savePointInfo() {
   persist();
   if (match.finished) syncArchive(true); // update stats of the archived match
   vib.buzz(24);
+}
+
+// i: 0 = 1st serve, 1 = 2nd serve, 2 = double fault
+function pickServe(i) {
+  if (!overlay.open || overlay.stage !== "serve") return;
+  const p = lastPoint();
+  p.s = i === 0 ? 1 : 2;
+  if (i === 2) p.c = "df";
+  savePointInfo();
+  if (i === 2) closeOverlay();
+  else showStage("cat");
+}
+
+function pickCategory(i) {
+  if (!overlay.open || overlay.stage !== "cat") return;
+  const cat = overlay.cats[i];
+  if (!cat) return;
+  lastPoint().c = cat;
+  savePointInfo();
+  if (STROKE_CATEGORIES[cat]) showStage("stroke");
+  else closeOverlay();
+}
+
+// i: 0 = forehand, 1 = backhand
+function pickStroke(i) {
+  if (!overlay.open || overlay.stage !== "stroke") return;
+  lastPoint().h = i === 0 ? "vh" : "rh";
+  savePointInfo();
   closeOverlay();
 }
 
@@ -433,8 +522,24 @@ Page({
       };
       w.slots.push(tapArea(rect, { text_size: px(26), color: CAT_TEXT }, () => pickCategory(i)));
     }
+    // serve question: 1st serve / 2nd serve / double fault
+    const SERVE_LABELS = ["1. Aufschlag", "2. Aufschlag", "Doppelfehler"];
+    w.serveSlots = [];
+    for (let i = 0; i < 3; i++) {
+      const df = i === 2;
+      const rect = { ...L.serveSlot, y: L.slotY[i], color: df ? CAT_RED : COLORS.slot };
+      const label = { text: SERVE_LABELS[i], text_size: px(30), color: df ? CAT_TEXT : COLORS.white };
+      w.serveSlots.push(tapArea(rect, label, () => pickServe(i)));
+    }
+    // stroke question: forehand left, backhand right
+    const STROKE_LABELS = ["Vorhand", "Rückhand"];
+    w.strokeSlots = [];
+    for (let i = 0; i < 2; i++) {
+      const rect = { ...L.strokeSlot, x: L.strokeX[i], color: COLORS.slot };
+      w.strokeSlots.push(tapArea(rect, { text: STROKE_LABELS[i], text_size: px(32) }, () => pickStroke(i)));
+    }
     w.ovUndo = tapArea(L.ovUndo, { text: "UNDO", text_size: px(28) }, undo);
-    w.ovSkip = tapArea(L.ovSkip, { text: "OK", text_size: px(28) }, () => closeOverlay());
+    w.ovSkip = tapArea(L.ovSkip, { text: "OK", text_size: px(28) }, () => skipStage());
     setVisible(overlayWidgets(), false);
 
     // Menu, on top of everything; hidden until long press on the lower key.
@@ -464,7 +569,7 @@ Page({
     hmSetting.setBrightScreenCancel();
     if (vib) vib.stop();
     w = {};
-    overlay = { open: false, cats: [], timer: null, left: 0 };
+    overlay = blankOverlay();
     menu = { open: false, mode: "main" };
   },
 });

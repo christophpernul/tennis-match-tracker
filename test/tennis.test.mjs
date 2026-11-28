@@ -156,6 +156,80 @@ test("points after match end are ignored", () => {
 test("category options depend on server", () => {
   assert.deepEqual(categoryOptions("me", "me"), ["ace", "sw", "winner", "ue", "fe"]);
   assert.deepEqual(categoryOptions("me", "opp"), ["df", "winner", "ue", "fe"]);
+  // after 1st/2nd serve was chosen the double fault is no option any more
+  assert.deepEqual(categoryOptions("me", "opp", true), ["winner", "ue", "fe"]);
+  assert.deepEqual(categoryOptions("me", "me", true), ["ace", "sw", "winner", "ue", "fe"]);
+});
+
+test("1st/2nd serve and return stats", () => {
+  const m = newMatch("bo3", true, "me", 0);
+  m.points.push({ w: "me", c: "ace", s: 1 }); // me serving
+  m.points.push({ w: "opp", c: "winner", s: 1, h: "vh" });
+  m.points.push({ w: "me", c: null, s: 2 });
+  m.points.push({ w: "opp", c: "df", s: 2 }); // my double fault
+  m.points.push({ w: "me", c: "winner" }); // serve question skipped
+  const st = computeStats(m);
+  assert.deepEqual([st.me.serve1, st.me.serve1Won, st.me.serve2, st.me.serve2Won], [2, 1, 2, 1]);
+  assert.deepEqual([st.opp.ret1, st.opp.ret1Won, st.opp.ret2, st.opp.ret2Won], [2, 1, 2, 1]);
+  assert.equal(st.me.servePts, 5); // the skipped point still counts here
+  assert.equal(st.me.df, 1);
+  assert.equal(st.opp.ret1 + st.opp.ret2, 4);
+});
+
+test("forehand/backhand of winners and errors", () => {
+  const m = newMatch("bo3", true, "me", 0);
+  m.points.push({ w: "me", c: "winner", h: "vh" });
+  m.points.push({ w: "me", c: "winner", h: "rh" });
+  m.points.push({ w: "me", c: "winner" }); // stroke skipped
+  m.points.push({ w: "opp", c: "ue", h: "rh" }); // my unforced error
+  m.points.push({ w: "me", c: "fe", h: "vh" }); // forced error of opp
+  m.points.push({ w: "opp", c: "winner", h: "vh" });
+  const st = computeStats(m);
+  assert.deepEqual([st.me.winner, st.me.winnerVh, st.me.winnerRh], [3, 1, 1]);
+  assert.deepEqual([st.me.ue, st.me.ueVh, st.me.ueRh], [1, 0, 1]);
+  assert.deepEqual([st.opp.fe, st.opp.feVh, st.opp.feRh], [1, 1, 0]);
+  assert.deepEqual([st.opp.winner, st.opp.winnerVh], [1, 1]);
+  // invalid s/h values are ignored, the point itself still counts
+  m.points.push({ w: "me", c: "winner", h: "x", s: 3 });
+  const st2 = computeStats(m);
+  assert.equal(st2.me.winner, 4);
+  assert.equal(st2.me.winnerVh + st2.me.winnerRh, 2);
+  assert.equal(st2.me.serve1 + st2.me.serve2 + st2.opp.serve1 + st2.opp.serve2, 0);
+});
+
+test("service games, return games and break points", () => {
+  const m = newMatch("bo3", true, "me", 0);
+  play(m, "mmmm"); // me holds to love
+  play(m, "mmmo" + "m"); // opp serves: 40:15 for me = 2 break points, 2nd one converted
+  play(m, "oooo"); // me serves, opp breaks to love: one break point (0:40), converted
+  const st = computeStats(m);
+  assert.deepEqual([st.me.svcGames, st.me.svcGamesWon], [2, 1]);
+  assert.deepEqual([st.me.retGames, st.me.retGamesWon], [1, 1]);
+  assert.deepEqual([st.opp.svcGames, st.opp.svcGamesWon], [1, 0]);
+  assert.deepEqual([st.opp.retGames, st.opp.retGamesWon], [2, 1]);
+  assert.deepEqual([st.me.bpChances, st.me.bpWon], [2, 1]);
+  assert.deepEqual([st.opp.bpFaced, st.opp.bpSaved], [2, 1]);
+  assert.deepEqual([st.me.bpFaced, st.me.bpSaved], [1, 0]);
+  assert.deepEqual([st.opp.bpChances, st.opp.bpWon], [1, 1]);
+
+  // deuce: every advantage of the receiver is another break point
+  const d = newMatch("bo3", true, "me", 0);
+  play(d, "mmmooo" + "o" + "m" + "o" + "o"); // 40:40, AD opp (BP saved), deuce, AD opp, break
+  const sd = computeStats(d);
+  assert.deepEqual([sd.me.bpFaced, sd.me.bpSaved, sd.opp.bpWon], [2, 1, 1]);
+  // no-ad: the deciding point is a break point
+  const n = newMatch("bo3", false, "me", 0);
+  play(n, "mmmooo" + "m");
+  assert.deepEqual([computeStats(n).me.bpFaced, computeStats(n).me.bpSaved], [1, 1]);
+});
+
+test("tiebreak points are no service games and no break points", () => {
+  const m = newMatch("bo1", true, "me", 0);
+  play(m, (game("me") + game("opp")).repeat(6)); // 6:6, every game held
+  play(m, "oooooo"); // tiebreak 0:6
+  const st = computeStats(m);
+  assert.equal(st.me.svcGames + st.opp.svcGames, 12);
+  assert.equal(st.me.bpFaced + st.opp.bpFaced, 0);
 });
 
 test("stats attribute categories to the right player", () => {

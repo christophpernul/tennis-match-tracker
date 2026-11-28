@@ -92,22 +92,34 @@ Der Punkt zählt **sofort beim Berühren**, die Uhr vibriert kurz.
 UNDO vibriert länger, damit man es unterscheidet. Spielstand, Spiele, Sätze,
 Tiebreaks und der Aufschlagwechsel laufen automatisch.
 
-### Kategorie des Punktes
+### Fragen nach dem Punkt
 
-Nach jedem Punkt erscheint für 6 Sekunden eine Auswahl. Angeboten wird nur,
-was zur Situation passt:
+Nach jedem Punkt fragt die Uhr nacheinander bis zu drei Dinge. Jede Frage
+darf man auslassen.
+
+**1. Aufschlag** (3 Sekunden): **1. Aufschlag** oder **2. Aufschlag**. Hat
+der Rückschläger den Punkt gewonnen, gibt es zusätzlich **Doppelfehler**
+(rot); damit ist der Punkt fertig.
+
+**2. Kategorie** (6 Sekunden). Angeboten wird nur, was zur Situation passt:
 
 | Punkt gewinnt … | Auswahl |
 |---|---|
 | der Aufschläger | Ass · Service-Winner · Winner · UE/FE des Rückschlägers |
-| der Rückschläger | Doppelfehler · Winner · UE/FE des Aufschlägers |
+| der Rückschläger | Winner · UE/FE des Aufschlägers (Doppelfehler nur, wenn Frage 1 ausgelassen wurde) |
 
 *UE* = Unforced Error (unerzwungener Fehler), *FE* = Forced Error
 (erzwungener Fehler). „UE Gegner“ heißt: der Gegner hat den Fehler gemacht.
 
-- **Nichts wählen** ist erlaubt: nach Ablauf des Countdowns (`OK 6 … 1`)
-  bleibt der Punkt *ohne Kategorie*.
-- **OK** schließt sofort ohne Kategorie.
+**3. Schlag** (3 Sekunden, nur nach Winner, UE oder FE): **Vorhand**
+(links) oder **Rückhand** (rechts). Gemeint ist der Schlag, der den Punkt
+beendet hat – beim Winner der des Gewinners, beim Fehler der des Spielers,
+der ihn gemacht hat.
+
+- **Nichts wählen** ist erlaubt: nach Ablauf des Countdowns (`OK 3 … 1`)
+  geht es ohne diese Angabe weiter. Der Punkt zählt trotzdem überall mit,
+  nur nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand.
+- **OK** überspringt die Frage sofort.
 - **UNDO** nimmt den gerade gezählten Punkt zurück (z. B. falsche Seite).
 - Ein **Tastendruck** zählt direkt den nächsten Punkt.
 
@@ -179,6 +191,12 @@ Startmenü → **Statistik** → Match-Liste (neueste oben):
 | Winner | Gewinnschläge |
 | Unforced / Forced Err. | **eigene** Fehler |
 | Ohne Kategorie | gewonnene Punkte, für die keine Kategorie gewählt wurde |
+| 1. Aufschlag | Anteil der Punkte mit 1. Aufschlag (nur Punkte, bei denen 1./2. gewählt wurde) |
+| Pkt. 1./2. Aufschl. | % der Punkte nach eigenem 1. bzw. 2. Aufschlag gewonnen |
+| Ret. 1./2. Aufschl. | % der Punkte gegen den 1. bzw. 2. Aufschlag des Gegners gewonnen |
+| Aufschlagsp. | gewonnene / gespielte Aufschlagspiele (ohne Tiebreaks) |
+| Breakbälle | verwertete / erspielte Breakbälle |
+| Winner, UE, FE VH/RH | Anzahl mit Vorhand / Rückhand |
 
 ---
 

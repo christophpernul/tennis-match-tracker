@@ -39,6 +39,32 @@ test("header has stable column names", () => {
   ]);
   assert.ok(h.includes("asse_ich") && h.includes("unforced_geg") && h.includes("ohne_kategorie_ich"));
   assert.equal(new Set(h).size, h.length);
+  // contract: the first version's columns keep their place, new ones follow
+  assert.equal(h.indexOf("ohne_kategorie_geg"), 33);
+  assert.deepEqual(h.slice(34, 38), ["aufschlag1_pkt_ich", "aufschlag1_pkt_geg", "aufschlag1_gew_ich", "aufschlag1_gew_geg"]);
+  assert.deepEqual(h.slice(-2), ["forced_rh_ich", "forced_rh_geg"]);
+  for (const c of ["return2_gew_ich", "aufschlagspiele_gew_geg", "breakbaelle_verwertet_ich", "winner_vh_ich", "unforced_rh_geg"]) {
+    assert.ok(h.includes(c), c);
+  }
+});
+
+test("new serve and stroke columns carry the values", () => {
+  const m = newMatch("bo3", true, "me", 5000, "Huber");
+  m.points.push({ w: "me", c: "ace", s: 1 });
+  m.points.push({ w: "me", c: "winner", s: 2, h: "rh" });
+  m.points.push({ w: "opp", c: "ue", s: 1, h: "vh" });
+  m.aborted = true;
+  const h = headerLine().split("\t");
+  const row = Object.fromEntries(h.map((k, i) => [k, rowLine(summarize(m)).split("\t")[i]]));
+  assert.equal(row.aufschlag1_pkt_ich, "2");
+  assert.equal(row.aufschlag1_gew_ich, "1");
+  assert.equal(row.aufschlag2_gew_ich, "1");
+  assert.equal(row.return1_pkt_geg, "2");
+  assert.equal(row.winner_rh_ich, "1");
+  assert.equal(row.unforced_vh_ich, "1");
+  // old summaries without the new keys export 0
+  const old = rowLine({ id: 1, date: 1, me: { points: 3 }, opp: {} }).split("\t");
+  assert.equal(old[h.indexOf("winner_vh_ich")], "0");
 });
 
 test("row matches header and contains the values", () => {

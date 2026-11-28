@@ -16,6 +16,7 @@ Diese README ist die technische Doku (Setup, Datenformat, Struktur).
 | 4 | Gegnername, Match beenden/pausieren, Match-Verlauf mit Filter und Summe | auf Gerät bestätigt |
 | 5 | Export per QR-Code | verworfen: QRCODE-Widget bei 280 px fehlerhaft (200 px ok), Export-Codes weiß/Absturz; Längengrenze nicht weiter untersucht |
 | 6 | Export per Side Service → Google Apps Script → Google Sheet | auf Gerät bestätigt, Apps Script per Test geprüft |
+| 7 | Fragen 1./2. Aufschlag und Vorhand/Rückhand, Spiele und Breakbälle, neue Export-Spalten (0.6.0) | Build ok, Logik per Unit-Test geprüft, Test auf Gerät offen |
 
 ## Setup
 
@@ -90,17 +91,25 @@ Oben: Satzstand, z. B. `6:4  3:2` (`TB` im Tiebreak, `MTB` im Match-Tiebreak).
 Gelbes `(A)` am Namen = Aufschlag. Große Zahlen = Spielstand (0/15/30/40/AD,
 im Tiebreak Punkte).
 
-**Kategorie nach jedem Punkt**: Der Punkt zählt sofort, danach öffnet sich ein
-Overlay mit den passenden Kategorien:
+**Fragen nach jedem Punkt**: Der Punkt zählt sofort, danach fragt ein
+Overlay nacheinander:
 
-| Punkt für … | Optionen |
-|---|---|
-| Aufschläger | Ass, Service-W., Winner, UE/FE des Rückschlägers |
-| Rückschläger | Doppelf., Winner, UE/FE des Aufschlägers |
+1. **Aufschlag** (3 s): `1. Aufschlag` / `2. Aufschlag`, beim Punkt für den
+   Rückschläger zusätzlich `Doppelfehler` (beendet die Fragen) → `s: 1|2`.
+2. **Kategorie** (6 s), wie bisher:
 
-Ohne Auswahl schließt das Overlay nach 6 s (`OK`-Countdown) und der Punkt bleibt
-*ohne Kategorie*. `OK` schließt sofort, `UNDO` nimmt den Punkt zurück, ein neuer
-Punkt (Taste) schließt es ebenfalls.
+   | Punkt für … | Optionen |
+   |---|---|
+   | Aufschläger | Ass, Service-W., Winner, UE/FE des Rückschlägers |
+   | Rückschläger | Winner, UE/FE des Aufschlägers (Doppelf. nur ohne Antwort auf 1.) |
+
+3. **Schlag** (3 s, nur nach Winner/UE/FE): `Vorhand` / `Rückhand` → `h: "vh"|"rh"`
+   (Schlag, der den Punkt beendet: Winner des Gewinners, Fehler des Verlierers).
+
+`OK` oder Ablauf des Countdowns überspringt die Frage (Aufschlag → weiter zur
+Kategorie, sonst Ende). Der Punkt zählt trotzdem in allen Gesamtwerten, nur
+nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand. `UNDO` nimmt den Punkt
+zurück, ein neuer Punkt (Taste) schließt das Overlay ebenfalls.
 
 Tasten auf der GTR 3 gemessen: obere Taste `HOME` = 36, untere `SHORTCUT` = 93,
 kurzer Klick = Aktion 1.
@@ -181,6 +190,23 @@ Danach jeweils als Paar `<name>_ich`, `<name>_geg` (Anzahl, ganze Zahlen):
 | `unforced` | eigene Unforced Errors |
 | `forced` | eigene Forced Errors |
 | `ohne_kategorie` | gewonnene Punkte ohne Kategorie |
+| `aufschlag1_pkt` / `aufschlag1_gew` | Punkte mit eigenem 1. Aufschlag / davon gewonnen |
+| `aufschlag2_pkt` / `aufschlag2_gew` | Punkte mit eigenem 2. Aufschlag (inkl. Doppelfehler) / davon gewonnen |
+| `return1_pkt` / `return1_gew` | Punkte gegen den 1. Aufschlag des Gegners / davon gewonnen |
+| `return2_pkt` / `return2_gew` | Punkte gegen den 2. Aufschlag des Gegners / davon gewonnen |
+| `aufschlagspiele` / `aufschlagspiele_gew` | eigene Aufschlagspiele (ohne Tiebreaks) / davon gewonnen |
+| `returnspiele` / `returnspiele_gew` | Returnspiele / davon gewonnen (Breaks) |
+| `breakbaelle_gegen` / `breakbaelle_abgewehrt` | Breakbälle bei eigenem Aufschlag / davon abgewehrt |
+| `breakbaelle_chancen` / `breakbaelle_verwertet` | eigene Breakbälle / davon verwertet |
+| `winner_vh`, `winner_rh` | Winner mit Vorhand / Rückhand |
+| `unforced_vh`, `unforced_rh` | eigene Unforced Errors mit Vorhand / Rückhand |
+| `forced_vh`, `forced_rh` | eigene Forced Errors mit Vorhand / Rückhand |
+
+Die Spalten ab `aufschlag1_pkt` gibt es seit Version 0.6.0. 1./2. Aufschlag und
+Vorhand/Rückhand zählen nur Punkte, bei denen die Frage beantwortet wurde.
+Spiele und Breakbälle werden aus dem Punktverlauf berechnet. Bei Matches, die
+vor 0.6.0 beendet wurden, stehen in den neuen Spalten 0 (die gespeicherte
+Zusammenfassung kennt sie noch nicht).
 
 Prozentwerte (z. B. Aufschlagpunkte gewonnen) im Sheet berechnen:
 `=aufschlag_gew_ich / aufschlag_pkt_ich`.
@@ -212,8 +238,12 @@ Punkten neu berechnet (Undo = letzten Punkt entfernen).
 ```json
 { "v": 1, "id": 1763632800000, "opponent": "Huber", "format": "bo2", "ad": true,
   "firstServer": "me", "startedAt": 1763632800000, "finished": false, "aborted": false,
-  "points": [{ "w": "me", "c": "ace" }, { "w": "opp", "c": null }] }
+  "points": [{ "w": "me", "c": "ace", "s": 1 }, { "w": "opp", "c": "ue", "s": 2, "h": "rh" },
+             { "w": "opp", "c": null }] }
 ```
+
+`s` (1./2. Aufschlag) und `h` (`vh`/`rh`) fehlen bei älteren Punkten und wenn die
+Frage ausgelassen wurde.
 
 Eintrag in `matches.json`:
 
