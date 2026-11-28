@@ -57,6 +57,9 @@ const STAT_COLUMNS = [
   ["unforced_rh", "ueRh"],
   ["forced_vh", "feVh"],
   ["forced_rh", "feRh"],
+  ["winner_vo", "winnerVo"], // volley incl. smash
+  ["unforced_vo", "ueVo"],
+  ["forced_vo", "feVo"],
 ];
 
 function pad2(n) {

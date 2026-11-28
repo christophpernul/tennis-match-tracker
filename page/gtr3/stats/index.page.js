@@ -142,6 +142,8 @@ Page({
       ["Winner VH/RH", ratio(me.winnerVh, me.winnerRh), ratio(op.winnerVh, op.winnerRh)],
       ["UE VH/RH", ratio(me.ueVh, me.ueRh), ratio(op.ueVh, op.ueRh)],
       ["FE VH/RH", ratio(me.feVh, me.feRh), ratio(op.feVh, op.feRh)],
+      ["Volley W/UE/FE", (me.winnerVo || 0) + "/" + (me.ueVo || 0) + "/" + (me.feVo || 0),
+        (op.winnerVo || 0) + "/" + (op.ueVo || 0) + "/" + (op.feVo || 0)],
     ];
 
     let y = px(188);

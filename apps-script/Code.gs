@@ -153,12 +153,14 @@ var STATS_COLUMNS = ["id", "datum", "gegner", "format", "einstand", "status", "e
   STATS_COLUMNS.push(n + "_ich", n + "_geg");
 });
 // Columns since app version 0.6.0 (1st/2nd serve, games, break points,
-// forehand/backhand). Added empty to "Matches" if no such export came yet.
+// forehand/backhand/volley). Added empty to "Matches" if no such export
+// came yet; same order as the app sends them.
 var STATS_COLUMNS_V6 = [];
 ["aufschlag1_pkt", "aufschlag1_gew", "aufschlag2_pkt", "aufschlag2_gew", "return1_pkt", "return1_gew",
   "return2_pkt", "return2_gew", "aufschlagspiele", "aufschlagspiele_gew", "returnspiele", "returnspiele_gew",
   "breakbaelle_gegen", "breakbaelle_abgewehrt", "breakbaelle_chancen", "breakbaelle_verwertet",
-  "winner_vh", "winner_rh", "unforced_vh", "unforced_rh", "forced_vh", "forced_rh"].forEach(function (n) {
+  "winner_vh", "winner_rh", "unforced_vh", "unforced_rh", "forced_vh", "forced_rh",
+  "winner_vo", "unforced_vo", "forced_vo"].forEach(function (n) {
   STATS_COLUMNS_V6.push(n + "_ich", n + "_geg");
 });
 
@@ -600,12 +602,15 @@ function buildStats_(sheet, lists, f) {
   add("winner", cnt("Winner", "winner"));
   sub("", "Vorhand", "winner_vh");
   sub("", "Rückhand", "winner_rh");
+  sub("", "Volley / Smash", "winner_vo");
   add("ue", cnt("Unforced Errors", "unforced"));
   sub("", "Vorhand", "unforced_vh");
   sub("", "Rückhand", "unforced_rh");
+  sub("", "Volley / Smash", "unforced_vo");
   add("fe", cnt("Forced Errors", "forced"));
   sub("", "Vorhand", "forced_vh");
   sub("", "Rückhand", "forced_rh");
+  sub("", "Volley / Smash", "forced_vo");
   add("none", cnt("Ohne Kategorie (gewonnene Punkte)", "ohne_kategorie"));
   add("", blank);
   add("head3", head("Bilanz"));

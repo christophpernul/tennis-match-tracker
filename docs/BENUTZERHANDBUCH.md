@@ -112,13 +112,14 @@ der Rückschläger den Punkt gewonnen, gibt es zusätzlich **Doppelfehler**
 (erzwungener Fehler). „UE Gegner“ heißt: der Gegner hat den Fehler gemacht.
 
 **3. Schlag** (3 Sekunden, nur nach Winner, UE oder FE): **Vorhand**
-(links) oder **Rückhand** (rechts). Gemeint ist der Schlag, der den Punkt
+(links), **Rückhand** (rechts) oder **Volley / Smash** (darunter; ein
+Smash zählt als Volley). Gemeint ist der Schlag, der den Punkt
 beendet hat – beim Winner der des Gewinners, beim Fehler der des Spielers,
 der ihn gemacht hat.
 
 - **Nichts wählen** ist erlaubt: nach Ablauf des Countdowns (`OK 3 … 1`)
   geht es ohne diese Angabe weiter. Der Punkt zählt trotzdem überall mit,
-  nur nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand.
+  nur nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand/Volley.
 - **OK** überspringt die Frage sofort.
 - **UNDO** nimmt den gerade gezählten Punkt zurück (z. B. falsche Seite).
 - Ein **Tastendruck** zählt direkt den nächsten Punkt.
@@ -197,6 +198,7 @@ Startmenü → **Statistik** → Match-Liste (neueste oben):
 | Aufschlagsp. | gewonnene / gespielte Aufschlagspiele (ohne Tiebreaks) |
 | Breakbälle | verwertete / erspielte Breakbälle |
 | Winner, UE, FE VH/RH | Anzahl mit Vorhand / Rückhand |
+| Volley W/UE/FE | Winner / Unforced / Forced Errors mit Volley oder Smash |
 
 ---
 
@@ -273,7 +275,8 @@ Mal fragt Google nach der Berechtigung). Es legt das Blatt **Statistik** an:
   - *Return:* Returnpunkte gewonnen, Punkte gegen 1. und gegen 2.
     Aufschlag, Returnspiele gewonnen, Breakbälle verwertet.
   - *Gewinnschläge & Fehler:* Winner, Unforced Errors, Forced Errors,
-    jeweils gesamt und darunter Vorhand und Rückhand; Ohne Kategorie.
+    jeweils gesamt und darunter Vorhand, Rückhand und Volley/Smash;
+    Ohne Kategorie.
   - *Bilanz:* Gewinnschläge vs. Fehler, Winner : UE, Performance Rating.
 - **Serve und Return Rating (0–10):** wie die ATP-Ratings, geteilt durch
   40. Serve = % 1. Aufschlag im Feld + % Punkte nach 1. Aufschlag + %
@@ -284,7 +287,7 @@ Mal fragt Google nach der Berechtigung). Es legt das Blatt **Statistik** an:
   mit Angabe 1./2. Aufschlag oder ohne Aufschlag- bzw. Returnspiel.
 - **Vorhand und Rückhand Rating (0–10):** 10 × Winner / (Winner +
   Unforced Errors) mit diesem Schlag; „–“ unter 5.
-- Werte zu 1./2. Aufschlag, Spielen, Breakbällen und Vorhand/Rückhand
+- Werte zu 1./2. Aufschlag, Spielen, Breakbällen und Vorhand/Rückhand/Volley
   gibt es erst für Matches ab App-Version 0.6.0 (vorher 0 bzw. „–“).
 - **Performance Rating Gesamt (0–10):** wie gut jemand gespielt hat, gemessen an
   Gewinnschlägen gegen eigene Fehler, angelehnt an die *Aggressive Margin*.

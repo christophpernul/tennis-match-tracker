@@ -9,7 +9,8 @@
 // After every point an overlay asks up to three questions:
 //   1. serve:    1st / 2nd serve (/ double fault if the receiver won)
 //   2. category: how the point was won or lost (green/red columns)
-//   3. stroke:   forehand / backhand (only after winner, UE, FE)
+//   3. stroke:   forehand / backhand / volley incl. smash (only after
+//                winner, UE, FE)
 // "OK" or no reaction (SERVE_/CAT_/STROKE_TIMEOUT_S) skips a question;
 // the point stays, just without that piece of information. A skipped
 // serve question leads to the category question (with double fault).
@@ -65,8 +66,10 @@ const L = {
   ovSkip: { x: px(232), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.slot },
   // serve question: three full-width rows; stroke question: two big halves
   serveSlot: { x: px(77), w: px(300), h: px(76), radius: px(38) },
+  // stroke question: forehand/backhand halves, volley row below
   strokeX: [px(52), px(230)],
-  strokeSlot: { y: px(92), w: px(172), h: px(232), radius: px(28) },
+  strokeSlot: { y: px(86), w: px(172), h: px(160), radius: px(28) },
+  volleySlot: { x: px(77), y: px(254), w: px(300), h: px(76), radius: px(38) },
   // menu
   menuHeader: { x: px(77), y: px(34), w: px(300), h: px(56) },
   menuSlotY: [px(104), px(200), px(296)],
@@ -307,10 +310,12 @@ function pickCategory(i) {
   else closeOverlay();
 }
 
-// i: 0 = forehand, 1 = backhand
+// i: 0 = forehand, 1 = backhand, 2 = volley (incl. smash)
+const STROKES = ["vh", "rh", "vo"];
+
 function pickStroke(i) {
   if (!overlay.open || overlay.stage !== "stroke") return;
-  lastPoint().h = i === 0 ? "vh" : "rh";
+  lastPoint().h = STROKES[i];
   savePointInfo();
   closeOverlay();
 }
@@ -531,12 +536,14 @@ Page({
       const label = { text: SERVE_LABELS[i], text_size: px(30), color: df ? CAT_TEXT : COLORS.white };
       w.serveSlots.push(tapArea(rect, label, () => pickServe(i)));
     }
-    // stroke question: forehand left, backhand right
-    const STROKE_LABELS = ["Vorhand", "Rückhand"];
+    // stroke question: forehand left, backhand right, volley below
+    const STROKE_LABELS = ["Vorhand", "Rückhand", "Volley / Smash"];
     w.strokeSlots = [];
-    for (let i = 0; i < 2; i++) {
-      const rect = { ...L.strokeSlot, x: L.strokeX[i], color: COLORS.slot };
-      w.strokeSlots.push(tapArea(rect, { text: STROKE_LABELS[i], text_size: px(32) }, () => pickStroke(i)));
+    for (let i = 0; i < 3; i++) {
+      const rect = i < 2
+        ? { ...L.strokeSlot, x: L.strokeX[i], color: COLORS.slot }
+        : { ...L.volleySlot, color: COLORS.slot };
+      w.strokeSlots.push(tapArea(rect, { text: STROKE_LABELS[i], text_size: px(i < 2 ? 32 : 30) }, () => pickStroke(i)));
     }
     w.ovUndo = tapArea(L.ovUndo, { text: "UNDO", text_size: px(28) }, undo);
     w.ovSkip = tapArea(L.ovSkip, { text: "OK", text_size: px(28) }, () => skipStage());

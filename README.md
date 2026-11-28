@@ -16,7 +16,7 @@ Diese README ist die technische Doku (Setup, Datenformat, Struktur).
 | 4 | Gegnername, Match beenden/pausieren, Match-Verlauf mit Filter und Summe | auf Gerät bestätigt |
 | 5 | Export per QR-Code | verworfen: QRCODE-Widget bei 280 px fehlerhaft (200 px ok), Export-Codes weiß/Absturz; Längengrenze nicht weiter untersucht |
 | 6 | Export per Side Service → Google Apps Script → Google Sheet | auf Gerät bestätigt, Apps Script per Test geprüft |
-| 7 | Fragen 1./2. Aufschlag und Vorhand/Rückhand, Spiele und Breakbälle, neue Export-Spalten (0.6.0) | Build ok, Logik per Unit-Test geprüft, Test auf Gerät offen |
+| 7 | Fragen 1./2. Aufschlag und Vorhand/Rückhand/Volley, Spiele und Breakbälle, neue Export-Spalten (0.6.0) | Build ok, Logik per Unit-Test geprüft, Test auf Gerät offen |
 
 ## Setup
 
@@ -103,12 +103,13 @@ Overlay nacheinander:
    | Aufschläger | Ass, Service-W., Winner, UE/FE des Rückschlägers |
    | Rückschläger | Winner, UE/FE des Aufschlägers (Doppelf. nur ohne Antwort auf 1.) |
 
-3. **Schlag** (3 s, nur nach Winner/UE/FE): `Vorhand` / `Rückhand` → `h: "vh"|"rh"`
+3. **Schlag** (3 s, nur nach Winner/UE/FE): `Vorhand` / `Rückhand` / `Volley / Smash`
+   → `h: "vh"|"rh"|"vo"` (Smash zählt als Volley)
    (Schlag, der den Punkt beendet: Winner des Gewinners, Fehler des Verlierers).
 
 `OK` oder Ablauf des Countdowns überspringt die Frage (Aufschlag → weiter zur
 Kategorie, sonst Ende). Der Punkt zählt trotzdem in allen Gesamtwerten, nur
-nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand. `UNDO` nimmt den Punkt
+nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand/Volley. `UNDO` nimmt den Punkt
 zurück, ein neuer Punkt (Taste) schließt das Overlay ebenfalls.
 
 Tasten auf der GTR 3 gemessen: obere Taste `HOME` = 36, untere `SHORTCUT` = 93,
@@ -201,9 +202,10 @@ Danach jeweils als Paar `<name>_ich`, `<name>_geg` (Anzahl, ganze Zahlen):
 | `winner_vh`, `winner_rh` | Winner mit Vorhand / Rückhand |
 | `unforced_vh`, `unforced_rh` | eigene Unforced Errors mit Vorhand / Rückhand |
 | `forced_vh`, `forced_rh` | eigene Forced Errors mit Vorhand / Rückhand |
+| `winner_vo`, `unforced_vo`, `forced_vo` | Winner / eigene Unforced / Forced Errors mit Volley oder Smash |
 
 Die Spalten ab `aufschlag1_pkt` gibt es seit Version 0.6.0. 1./2. Aufschlag und
-Vorhand/Rückhand zählen nur Punkte, bei denen die Frage beantwortet wurde.
+Vorhand/Rückhand/Volley zählen nur Punkte, bei denen die Frage beantwortet wurde.
 Spiele und Breakbälle werden aus dem Punktverlauf berechnet. Bei Matches, die
 vor 0.6.0 beendet wurden, stehen in den neuen Spalten 0 (die gespeicherte
 Zusammenfassung kennt sie noch nicht).
@@ -218,7 +220,7 @@ Menü **🎾 Tennis → Statistik-Blatt erstellen / neu aufbauen** (aus
 Erzeugt das Blatt `Statistik` mit Filtern (Gegner, Von/Bis, Status, Match),
 oben allen Ratings (Gesamt, Serve, Return, Vorhand, Rückhand) neben
 Matches/Siegen, dann Tabellen Punkte, Aufschlag, Return, Gewinnschläge &
-Fehler (gesamt/VH/RH), Bilanz, darunter Punktherkunft mit je einem
+Fehler (gesamt/VH/RH/Volley), Bilanz, darunter Punktherkunft mit je einem
 Ringdiagramm. Alles in einer Spalte B–G (handytauglich).
 **Performance Rating Gesamt (0–10)**
 = 10 × Plus / (Plus + Minus) mit Plus = Ass + SW + Winner + FE des Gegners,
@@ -264,7 +266,7 @@ Punkten neu berechnet (Undo = letzten Punkt entfernen).
              { "w": "opp", "c": null }] }
 ```
 
-`s` (1./2. Aufschlag) und `h` (`vh`/`rh`) fehlen bei älteren Punkten und wenn die
+`s` (1./2. Aufschlag) und `h` (`vh`/`rh`/`vo`) fehlen bei älteren Punkten und wenn die
 Frage ausgelassen wurde.
 
 Eintrag in `matches.json`:
