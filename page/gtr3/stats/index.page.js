@@ -27,6 +27,11 @@ function pct(won, total) {
   return total ? Math.round((won * 100) / total) + "%" : "-";
 }
 
+// "3/5"; older summaries may lack the value
+function ratio(a, b) {
+  return (a || 0) + "/" + (b || 0);
+}
+
 function backToMatch() {
   hmApp.reloadPage({ url: PAGES.match, param: "" });
 }
@@ -126,6 +131,17 @@ Page({
       ["Unforced Err.", me.ue, op.ue],
       ["Forced Err.", me.fe, op.fe],
       ["Ohne Kategorie", me.none, op.none],
+      // from the serve and forehand/backhand questions (0 in older matches)
+      ["1. Aufschlag", pct(me.serve1 || 0, (me.serve1 || 0) + (me.serve2 || 0)), pct(op.serve1 || 0, (op.serve1 || 0) + (op.serve2 || 0))],
+      ["Pkt. 1. Aufschl.", pct(me.serve1Won || 0, me.serve1 || 0), pct(op.serve1Won || 0, op.serve1 || 0)],
+      ["Pkt. 2. Aufschl.", pct(me.serve2Won || 0, me.serve2 || 0), pct(op.serve2Won || 0, op.serve2 || 0)],
+      ["Ret. 1. Aufschl.", pct(me.ret1Won || 0, me.ret1 || 0), pct(op.ret1Won || 0, op.ret1 || 0)],
+      ["Ret. 2. Aufschl.", pct(me.ret2Won || 0, me.ret2 || 0), pct(op.ret2Won || 0, op.ret2 || 0)],
+      ["Aufschlagsp.", ratio(me.svcGamesWon, me.svcGames), ratio(op.svcGamesWon, op.svcGames)],
+      ["Breakbälle", ratio(me.bpWon, me.bpChances), ratio(op.bpWon, op.bpChances)],
+      ["Winner VH/RH", ratio(me.winnerVh, me.winnerRh), ratio(op.winnerVh, op.winnerRh)],
+      ["UE VH/RH", ratio(me.ueVh, me.ueRh), ratio(op.ueVh, op.ueRh)],
+      ["FE VH/RH", ratio(me.feVh, me.feRh), ratio(op.feVh, op.feRh)],
     ];
 
     let y = px(188);

@@ -92,22 +92,34 @@ Der Punkt zählt **sofort beim Berühren**, die Uhr vibriert kurz.
 UNDO vibriert länger, damit man es unterscheidet. Spielstand, Spiele, Sätze,
 Tiebreaks und der Aufschlagwechsel laufen automatisch.
 
-### Kategorie des Punktes
+### Fragen nach dem Punkt
 
-Nach jedem Punkt erscheint für 6 Sekunden eine Auswahl. Angeboten wird nur,
-was zur Situation passt:
+Nach jedem Punkt fragt die Uhr nacheinander bis zu drei Dinge. Jede Frage
+darf man auslassen.
+
+**1. Aufschlag** (3 Sekunden): **1. Aufschlag** oder **2. Aufschlag**. Hat
+der Rückschläger den Punkt gewonnen, gibt es zusätzlich **Doppelfehler**
+(rot); damit ist der Punkt fertig.
+
+**2. Kategorie** (6 Sekunden). Angeboten wird nur, was zur Situation passt:
 
 | Punkt gewinnt … | Auswahl |
 |---|---|
 | der Aufschläger | Ass · Service-Winner · Winner · UE/FE des Rückschlägers |
-| der Rückschläger | Doppelfehler · Winner · UE/FE des Aufschlägers |
+| der Rückschläger | Winner · UE/FE des Aufschlägers (Doppelfehler nur, wenn Frage 1 ausgelassen wurde) |
 
 *UE* = Unforced Error (unerzwungener Fehler), *FE* = Forced Error
 (erzwungener Fehler). „UE Gegner“ heißt: der Gegner hat den Fehler gemacht.
 
-- **Nichts wählen** ist erlaubt: nach Ablauf des Countdowns (`OK 6 … 1`)
-  bleibt der Punkt *ohne Kategorie*.
-- **OK** schließt sofort ohne Kategorie.
+**3. Schlag** (3 Sekunden, nur nach Winner, UE oder FE): **Vorhand**
+(links) oder **Rückhand** (rechts). Gemeint ist der Schlag, der den Punkt
+beendet hat – beim Winner der des Gewinners, beim Fehler der des Spielers,
+der ihn gemacht hat.
+
+- **Nichts wählen** ist erlaubt: nach Ablauf des Countdowns (`OK 3 … 1`)
+  geht es ohne diese Angabe weiter. Der Punkt zählt trotzdem überall mit,
+  nur nicht bei 1./2. Aufschlag bzw. Vorhand/Rückhand.
+- **OK** überspringt die Frage sofort.
 - **UNDO** nimmt den gerade gezählten Punkt zurück (z. B. falsche Seite).
 - Ein **Tastendruck** zählt direkt den nächsten Punkt.
 
@@ -179,6 +191,12 @@ Startmenü → **Statistik** → Match-Liste (neueste oben):
 | Winner | Gewinnschläge |
 | Unforced / Forced Err. | **eigene** Fehler |
 | Ohne Kategorie | gewonnene Punkte, für die keine Kategorie gewählt wurde |
+| 1. Aufschlag | Anteil der Punkte mit 1. Aufschlag (nur Punkte, bei denen 1./2. gewählt wurde) |
+| Pkt. 1./2. Aufschl. | % der Punkte nach eigenem 1. bzw. 2. Aufschlag gewonnen |
+| Ret. 1./2. Aufschl. | % der Punkte gegen den 1. bzw. 2. Aufschlag des Gegners gewonnen |
+| Aufschlagsp. | gewonnene / gespielte Aufschlagspiele (ohne Tiebreaks) |
+| Breakbälle | verwertete / erspielte Breakbälle |
+| Winner, UE, FE VH/RH | Anzahl mit Vorhand / Rückhand |
 
 ---
 
@@ -242,15 +260,33 @@ Mal fragt Google nach der Berechtigung). Es legt das Blatt **Statistik** an:
   zusätzlicher Spalte *Ø pro Match*. Wird ein Filter geändert, springt die
   Auswahl automatisch auf *Alle (Summe)* zurück.
 - **Aufbau:** alles untereinander in einer Spalte, damit es auch auf dem
-  Handy gut lesbar ist. Ganz oben eine Tabelle mit dem **Performance
-  Rating** von dir und vom Gegner (große Zahlen) und rechts daneben
-  Matches (davon abgebrochen), Siege : Niederlagen und Siegquote. Darunter
-  folgen die Tabellen.
-- **Übersicht Ich vs. Gegner:** gewonnene Punkte, Aufschlag- und
-  Returnpunkte jeweils mit Prozent in Klammern (z. B. `45 (64%)`), Asse,
-  Service-Winner, Winner, Doppelfehler, Unforced/Forced Errors, Bilanz
-  (Gewinnschläge vs. Fehler, Winner : UE, Performance Rating).
-- **Performance Rating (0–10):** wie gut jemand gespielt hat, gemessen an
+  Handy gut lesbar ist. Ganz oben eine Tabelle mit allen **Performance
+  Ratings** von dir und vom Gegner – Gesamt (groß), Serve, Return,
+  Vorhand, Rückhand – und rechts daneben Matches (davon abgebrochen),
+  Siege : Niederlagen und Siegquote. Darunter folgen die Tabellen.
+- **Tabellen Ich vs. Gegner:**
+  - *Punkte:* gewonnene Punkte mit Anteil in Klammern, gewonnene Sätze.
+  - *Aufschlag:* Aufschlagpunkte gewonnen, 1. Aufschlag im Feld, Punkte
+    nach 1. und nach 2. Aufschlag, Aufschlagspiele gewonnen, Breakbälle
+    abgewehrt (jeweils z. B. `18/30 (60%)`), Asse, Service-Winner,
+    Doppelfehler.
+  - *Return:* Returnpunkte gewonnen, Punkte gegen 1. und gegen 2.
+    Aufschlag, Returnspiele gewonnen, Breakbälle verwertet.
+  - *Gewinnschläge & Fehler:* Winner, Unforced Errors, Forced Errors,
+    jeweils gesamt und darunter Vorhand und Rückhand; Ohne Kategorie.
+  - *Bilanz:* Gewinnschläge vs. Fehler, Winner : UE, Performance Rating.
+- **Serve und Return Rating (0–10):** wie die ATP-Ratings, geteilt durch
+  40. Serve = % 1. Aufschlag im Feld + % Punkte nach 1. Aufschlag + %
+  Punkte nach 2. Aufschlag + % gewonnene Aufschlagspiele + Ø Asse − Ø
+  Doppelfehler pro Match. Return = % Punkte gegen 1. Aufschlag + % gegen 2.
+  Aufschlag + % gewonnene Returnspiele + % verwertete Breakbälle. Return
+  liegt dadurch immer deutlich unter Serve. „–“ bei weniger als 5 Punkten
+  mit Angabe 1./2. Aufschlag oder ohne Aufschlag- bzw. Returnspiel.
+- **Vorhand und Rückhand Rating (0–10):** 10 × Winner / (Winner +
+  Unforced Errors) mit diesem Schlag; „–“ unter 5.
+- Werte zu 1./2. Aufschlag, Spielen, Breakbällen und Vorhand/Rückhand
+  gibt es erst für Matches ab App-Version 0.6.0 (vorher 0 bzw. „–“).
+- **Performance Rating Gesamt (0–10):** wie gut jemand gespielt hat, gemessen an
   Gewinnschlägen gegen eigene Fehler, angelehnt an die *Aggressive Margin*.
   Plus = Ass + Service-Winner + Winner + vom Gegner erzwungene Fehler (FE),
   Minus = Doppelfehler + Unforced Errors, Wert = 10 × Plus / (Plus + Minus).
