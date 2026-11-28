@@ -126,6 +126,21 @@ export function unarchiveMatch(id) {
   }
 }
 
+// Deletes a match for good (e.g. a test match): removes it from the list,
+// its full file and, if it is the last match, the current-match file too,
+// so nothing can bring it back into the list.
+export function deleteMatch(id) {
+  unarchiveMatch(id);
+  const cur = readJson(FILE);
+  if (cur && cur.id === id) {
+    try {
+      hmFS.remove(FILE);
+    } catch (e) {
+      // ignore
+    }
+  }
+}
+
 // ---------- export state ----------
 // export.json: { lastDate } = start time of the newest match already
 // exported via "Export neue".

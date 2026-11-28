@@ -161,6 +161,12 @@ Startmenü → **Statistik** → Match-Liste (neueste oben):
 - **Match antippen** – Statistik dieses Matches mit Datum, Gegner, Format
   und Satzstand.
 - **Export** – siehe 7.
+- **Löschen** – z. B. Test-Matches entfernen: Match antippen →
+  **Ja, löschen**. Mehrere nacheinander möglich, **Fertig** beendet.
+  Das Match ist danach auf der Uhr endgültig weg (auch aus der Summe).
+  Im Google Sheet bleibt die Zeile stehen – dort die Zeile von Hand
+  löschen (Rechtsklick auf die Zeilennummer → *Zeile löschen*). Ein
+  gelöschtes Match kommt durch *Alle senden* nicht zurück.
 
 ### Werte
 
