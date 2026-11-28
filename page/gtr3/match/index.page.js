@@ -46,14 +46,15 @@ const L = {
   areaMe: { x: px(8), y: px(96), w: px(215), h: px(236), radius: px(28), color: COLORS.me },
   areaOpp: { x: px(231), y: px(96), w: px(215), h: px(236), radius: px(28), color: COLORS.opp },
   undo: { x: px(117), y: px(342), w: px(220), h: px(84), radius: px(42), color: COLORS.undo },
-  // overlay
+  // overlay: green column (point won actively) on the side of the point
+  //          winner, red column (error of the point loser) on the other
   header: { x: px(77), y: px(30), w: px(300), h: px(52) },
   slotX: [px(52), px(230)],
   slotY: [px(86), px(170), px(254)],
   slotW: px(172),
   slotH: px(76),
   ovUndo: { x: px(96), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.undo },
-  ovSkip: { x: px(232), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.skip },
+  ovSkip: { x: px(232), y: px(338), w: px(126), h: px(70), radius: px(35), color: COLORS.slot },
   // menu
   menuHeader: { x: px(77), y: px(34), w: px(300), h: px(56) },
   menuSlotY: [px(104), px(200), px(296)],
@@ -61,6 +62,14 @@ const L = {
 };
 
 const MENU_RED = 0xef9a9a;
+const CAT_GREEN = 0xa5d6a7;
+const CAT_RED = 0xef9a9a;
+const CAT_TEXT = 0x000000;
+const SLOTS_PER_COL = 3;
+
+// Categories in which the point winner did something; all others are
+// errors of the point loser.
+const POSITIVE = { ace: true, sw: true, winner: true };
 
 let match = null;
 let s = null; // replayed state
@@ -149,9 +158,29 @@ function stopTimer() {
   }
 }
 
+// Two fixed slot sets, so only visibility has to change:
+//   set 0 (point me):  green column left,  red column right
+//   set 1 (point opp): red column left,    green column right
+// The green column is always on the side of the point winner.
+// Within a set, slot i < SLOTS_PER_COL is green, the rest red.
+// Returns one category (or undefined) per slot.
+function slotCategories(winner, server) {
+  const good = [];
+  const bad = [];
+  const all = categoryOptions(winner, server);
+  for (let i = 0; i < all.length; i++) (POSITIVE[all[i]] ? good : bad).push(all[i]);
+  const base = winner === "me" ? 0 : 2 * SLOTS_PER_COL;
+  const cats = [];
+  for (let i = 0; i < SLOTS_PER_COL; i++) {
+    cats[base + i] = good[i];
+    cats[base + SLOTS_PER_COL + i] = bad[i];
+  }
+  return cats;
+}
+
 function openOverlay(winner, server) {
   overlay.open = true;
-  overlay.cats = categoryOptions(winner, server);
+  overlay.cats = slotCategories(winner, server);
   overlay.left = CAT_TIMEOUT_S;
 
   w.ovHeader.setProperty(hmUI.prop.TEXT, "Punkt " + (winner === "me" ? "ICH" : oppLabel));
@@ -390,16 +419,19 @@ Page({
     w.ovBackdrop.addEventListener(hmUI.event.CLICK_DOWN, () => {});
     w.ovHeader = text({ ...L.header, text_size: px(30) });
     w.slots = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4 * SLOTS_PER_COL; i++) {
+      const oppSet = i >= 2 * SLOTS_PER_COL;
+      const green = i % (2 * SLOTS_PER_COL) < SLOTS_PER_COL;
+      const col = green !== oppSet ? 0 : 1; // green left for me, right for opp
       const rect = {
-        x: L.slotX[i % 2],
-        y: L.slotY[Math.floor(i / 2)],
+        x: L.slotX[col],
+        y: L.slotY[i % SLOTS_PER_COL],
         w: L.slotW,
         h: L.slotH,
         radius: px(20),
-        color: COLORS.slot,
+        color: green ? CAT_GREEN : CAT_RED,
       };
-      w.slots.push(tapArea(rect, { text_size: px(26) }, () => pickCategory(i)));
+      w.slots.push(tapArea(rect, { text_size: px(26), color: CAT_TEXT }, () => pickCategory(i)));
     }
     w.ovUndo = tapArea(L.ovUndo, { text: "UNDO", text_size: px(28) }, undo);
     w.ovSkip = tapArea(L.ovSkip, { text: "OK", text_size: px(28) }, () => closeOverlay());
