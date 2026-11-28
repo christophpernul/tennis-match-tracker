@@ -184,11 +184,14 @@ test("forehand/backhand of winners and errors", () => {
   m.points.push({ w: "opp", c: "ue", h: "rh" }); // my unforced error
   m.points.push({ w: "me", c: "fe", h: "vh" }); // forced error of opp
   m.points.push({ w: "opp", c: "winner", h: "vh" });
+  m.points.push({ w: "opp", c: "winner", h: "vo" }); // smash counts as volley
+  m.points.push({ w: "me", c: "ue", h: "vo" }); // opp volley error
   const st = computeStats(m);
+  assert.deepEqual([st.opp.winnerVo, st.opp.ueVo, st.me.winnerVo], [1, 1, 0]);
   assert.deepEqual([st.me.winner, st.me.winnerVh, st.me.winnerRh], [3, 1, 1]);
   assert.deepEqual([st.me.ue, st.me.ueVh, st.me.ueRh], [1, 0, 1]);
   assert.deepEqual([st.opp.fe, st.opp.feVh, st.opp.feRh], [1, 1, 0]);
-  assert.deepEqual([st.opp.winner, st.opp.winnerVh], [1, 1]);
+  assert.deepEqual([st.opp.winner, st.opp.winnerVh], [2, 1]);
   // invalid s/h values are ignored, the point itself still counts
   m.points.push({ w: "me", c: "winner", h: "x", s: 3 });
   const st2 = computeStats(m);

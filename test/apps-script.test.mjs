@@ -268,12 +268,27 @@ test("setupStatistik builds the sheet with formulas on the right columns", () =>
   const S = (name) => `SUM(${sel(name)})`;
   const q = (a, b) => `IFERROR(${a}/(${b}),0)`;
   const col = (r) => ["B", "C", "D", "E", "F", "G"].map((c) => env.cell("Statistik", c + r));
+  // Rows are found by their label in column B (first match from row `from`),
+  // so new rows do not break every row number in this test.
+  const rowOf = (label, from = 12) => {
+    for (let r = from; r < 300; r++) if (env.cell("Statistik", "B" + r) === label) return r;
+    throw new Error("label not found: " + label);
+  };
+  const at = (c, label, from) => env.cell("Statistik", c + rowOf(label, from));
+  // labels directly below each other, starting at `first`
+  const block = (first, labels, from) => {
+    const r0 = rowOf(first, from);
+    assert.deepEqual(labels.map((_, i) => env.cell("Statistik", "B" + (r0 + i))), labels);
+    return r0;
+  };
 
-  // ratings: Gesamt (= Bilanz row), Serve, Return, Vorhand, Rückhand
-  assert.deepEqual(["B13", "B14", "B15", "B16", "B17"].map((c) => env.cell("Statistik", c)),
-    ["Gesamt", "Serve", "Return", "Vorhand", "Rückhand"]);
-  assert.equal(env.cell("Statistik", "C13"), "=C59");
-  assert.equal(env.cell("Statistik", "D13"), "=D59");
+  // ratings: Gesamt (= Bilanz row), Serve, Return, Vorhand, Rückhand (no volley rating)
+  assert.equal(block("Gesamt", ["Gesamt", "Serve", "Return", "Vorhand", "Rückhand"]), 13);
+  assert.notEqual(env.cell("Statistik", "B18"), "Volley / Smash");
+  const bilanz = rowOf("Bilanz");
+  const ratingRow = rowOf("Performance Rating (0–10)", bilanz);
+  assert.equal(env.cell("Statistik", "C13"), `=C${ratingRow}`);
+  assert.equal(env.cell("Statistik", "D13"), `=D${ratingRow}`);
   assert.equal(env.cell("Statistik", "E13"), `=${nMatches}&IF(${nAborted}>0,CHAR(10)&${nAborted}&" abgebrochen","")`);
   assert.equal(env.cell("Statistik", "F13"), `=${nWins}&" : "&${nLosses}`);
   assert.equal(env.cell("Statistik", "G13"), `=IFERROR(${nWins}/(${nWins}+${nLosses}),"–")`);
@@ -283,85 +298,83 @@ test("setupStatistik builds the sheet with formulas on the right columns", () =>
     const s1 = S("aufschlag1_pkt_ich"), s1w = S("aufschlag1_gew_ich"), s2 = S("aufschlag2_pkt_ich");
     const s2w = S("aufschlag2_gew_ich"), g = S("aufschlagspiele_ich"), gw = S("aufschlagspiele_gew_ich");
     assert.equal(
-      env.cell("Statistik", "C14"),
+      at("C", "Serve"),
       `=IF(OR(${s1}+${s2}<5,${g}=0),"–",MAX(0,MIN(10,(${q(s1, s1 + "+" + s2)}+${q(s1w, s1)}+${q(s2w, s2)}+${q(gw, g)})*100/40` +
         `+(${S("asse_ich")}-${S("doppelfehler_ich")})/${nMatches}/40)))`
     );
-    assert.ok(env.cell("Statistik", "D14").includes(S("aufschlag1_pkt_geg")));
+    assert.ok(at("D", "Serve").includes(S("aufschlag1_pkt_geg")));
   }
   // Return: ATP return rating / 40
   {
     const r1 = S("return1_pkt_ich"), r2 = S("return2_pkt_ich"), g = S("returnspiele_ich");
     assert.equal(
-      env.cell("Statistik", "C15"),
+      at("C", "Return"),
       `=IF(OR(${r1}+${r2}<5,${g}=0),"–",MAX(0,MIN(10,(${q(S("return1_gew_ich"), r1)}+${q(S("return2_gew_ich"), r2)}` +
         `+${q(S("returnspiele_gew_ich"), g)}+${q(S("breakbaelle_verwertet_ich"), S("breakbaelle_chancen_ich"))})*100/40)))`
     );
   }
   // Vorhand/Rückhand: 10 * W / (W + UE) with that stroke
-  {
-    const w = S("winner_vh_ich"), u = S("unforced_vh_ich");
-    assert.equal(env.cell("Statistik", "C16"), `=IF(${w}+${u}<5,"–",10*${w}/(${w}+${u}))`);
-    assert.ok(env.cell("Statistik", "D17").includes(S("winner_rh_geg")));
+  for (const [label, h] of [["Vorhand", "vh"], ["Rückhand", "rh"]]) {
+    const w = S(`winner_${h}_ich`), u = S(`unforced_${h}_ich`);
+    assert.equal(at("C", label), `=IF(${w}+${u}<5,"–",10*${w}/(${w}+${u}))`);
+    assert.ok(at("D", label).includes(S(`winner_${h}_geg`)));
   }
-  assert.match(env.cell("Statistik", "B18"), /^Gesamt: .*Serve = .*Return = .*Vorhand\/Rückhand/);
+  assert.match(env.cell("Statistik", "B18"), /^Gesamt: .*Serve = .*Return = .*Vorhand\/Rückhand: 10/);
 
-  assert.equal(env.cell("Statistik", "B20"), "Punkte");
-  assert.equal(env.cell("Statistik", "B21"), "Gewonnene Punkte (Anteil)");
-  assert.match(env.cell("Statistik", "C21"), /^=SUM\(.*&" \("&TEXT\(IFERROR\(.*,"0%"\)&"\)"$/);
-  assert.equal(env.cell("Statistik", "F21"), `=IF(${nMatches}>1,(SUM(${sel("punkte_ich")}))/${nMatches},"")`);
-  assert.equal(env.cell("Statistik", "B22"), "Gewonnene Sätze");
+  block("Punkte", ["Punkte", "Gewonnene Punkte (Anteil)", "Gewonnene Sätze"]);
+  assert.match(at("C", "Gewonnene Punkte (Anteil)"), /^=SUM\(.*&" \("&TEXT\(IFERROR\(.*,"0%"\)&"\)"$/);
+  assert.equal(at("F", "Gewonnene Punkte (Anteil)"), `=IF(${nMatches}>1,(SUM(${sel("punkte_ich")}))/${nMatches},"")`);
 
   // Aufschlag: "won/total (pct)" rows, then aces, service winners, DF
-  assert.deepEqual(
-    ["B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "B32", "B33"].map((c) => env.cell("Statistik", c)),
-    ["Aufschlag", "Aufschlagpunkte gewonnen", "1. Aufschlag im Feld", "Punkte nach 1. Aufschlag",
-      "Punkte nach 2. Aufschlag", "Aufschlagspiele gewonnen", "Breakbälle abgewehrt", "Asse", "Service-Winner", "Doppelfehler"]
-  );
+  block("Aufschlag", ["Aufschlag", "Aufschlagpunkte gewonnen", "1. Aufschlag im Feld", "Punkte nach 1. Aufschlag",
+    "Punkte nach 2. Aufschlag", "Aufschlagspiele gewonnen", "Breakbälle abgewehrt", "Asse", "Service-Winner", "Doppelfehler"]);
   {
     const s1 = S("aufschlag1_pkt_ich"), tot = s1 + "+" + S("aufschlag2_pkt_ich");
-    assert.equal(env.cell("Statistik", "C26"), `=IF((${tot})=0,"–",${s1}&"/"&(${tot})&" ("&TEXT(${s1}/(${tot}),"0%")&")")`);
+    assert.equal(at("C", "1. Aufschlag im Feld"), `=IF((${tot})=0,"–",${s1}&"/"&(${tot})&" ("&TEXT(${s1}/(${tot}),"0%")&")")`);
   }
-  assert.ok(env.cell("Statistik", "D30").includes(S("breakbaelle_gegen_geg")));
-  assert.equal(env.cell("Statistik", "C31"), `=${S("asse_ich")}`);
-  assert.equal(env.cell("Statistik", "C33"), `=${S("doppelfehler_ich")}`);
+  assert.ok(at("D", "Breakbälle abgewehrt").includes(S("breakbaelle_gegen_geg")));
+  assert.equal(at("C", "Asse"), `=${S("asse_ich")}`);
+  assert.equal(at("C", "Doppelfehler"), `=${S("doppelfehler_ich")}`);
   // Return
-  assert.deepEqual(
-    ["B35", "B36", "B37", "B38", "B39", "B40"].map((c) => env.cell("Statistik", c)),
-    ["Return", "Returnpunkte gewonnen", "Punkte gegen 1. Aufschlag", "Punkte gegen 2. Aufschlag",
-      "Returnspiele gewonnen", "Breakbälle verwertet"]
-  );
-  assert.ok(env.cell("Statistik", "C40").includes(S("breakbaelle_chancen_ich")));
-  // Gewinnschläge & Fehler: total, forehand, backhand
-  assert.deepEqual(
-    ["B42", "B43", "B44", "B45", "B46", "B47", "B48", "B49", "B50", "B51", "B52"].map((c) => env.cell("Statistik", c)),
-    ["Gewinnschläge & Fehler", "Winner", "   Vorhand", "   Rückhand", "Unforced Errors", "   Vorhand", "   Rückhand",
-      "Forced Errors", "   Vorhand", "   Rückhand", "Ohne Kategorie (gewonnene Punkte)"]
-  );
-  assert.equal(env.cell("Statistik", "C44"), `=${S("winner_vh_ich")}`);
-  assert.equal(env.cell("Statistik", "D48"), `=${S("unforced_rh_geg")}`);
-  assert.equal(env.cell("Statistik", "C50"), `=${S("forced_vh_ich")}`);
-  assert.equal(env.cell("Statistik", "C46"), `=${S("unforced_ich")}`);
+  block("Returnpunkte gewonnen", ["Returnpunkte gewonnen", "Punkte gegen 1. Aufschlag", "Punkte gegen 2. Aufschlag",
+    "Returnspiele gewonnen", "Breakbälle verwertet"], 20);
+  assert.equal(env.cell("Statistik", "B" + (rowOf("Returnpunkte gewonnen") - 1)), "Return");
+  assert.ok(at("C", "Breakbälle verwertet").includes(S("breakbaelle_chancen_ich")));
+  // Gewinnschläge & Fehler: total, forehand, backhand, volley
+  const gf = block("Gewinnschläge & Fehler", ["Gewinnschläge & Fehler",
+    "Winner", "   Vorhand", "   Rückhand", "   Volley / Smash",
+    "Unforced Errors", "   Vorhand", "   Rückhand", "   Volley / Smash",
+    "Forced Errors", "   Vorhand", "   Rückhand", "   Volley / Smash",
+    "Ohne Kategorie (gewonnene Punkte)"]);
+  assert.equal(env.cell("Statistik", "C" + (gf + 2)), `=${S("winner_vh_ich")}`);
+  assert.equal(env.cell("Statistik", "C" + (gf + 4)), `=${S("winner_vo_ich")}`);
+  assert.equal(env.cell("Statistik", "D" + (gf + 7)), `=${S("unforced_rh_geg")}`);
+  assert.equal(env.cell("Statistik", "D" + (gf + 8)), `=${S("unforced_vo_geg")}`);
+  assert.equal(env.cell("Statistik", "C" + (gf + 12)), `=${S("forced_vo_ich")}`);
+  assert.equal(at("C", "Unforced Errors"), `=${S("unforced_ich")}`);
 
   // Bilanz rating: own aces/SW/winners + forced errors of the other side
   // against own double faults + unforced errors. No bars.
-  assert.equal(env.cell("Statistik", "B54"), "Bilanz");
-  assert.equal(env.cell("Statistik", "B59"), "Performance Rating (0–10)");
-  const plusMe = "(C31+C32+C43+D49)", minusMe = "(C33+C46)";
-  assert.equal(env.cell("Statistik", "C59"), `=IF(${plusMe}+${minusMe}<5,"–",10*${plusMe}/(${plusMe}+${minusMe}))`);
-  const plusOpp = "(D31+D32+D43+C49)", minusOpp = "(D33+D46)";
-  assert.equal(env.cell("Statistik", "D59"), `=IF(${plusOpp}+${minusOpp}<5,"–",10*${plusOpp}/(${plusOpp}+${minusOpp}))`);
-  assert.deepEqual(col(59).slice(3), ["", "", ""]);
+  const r = (c, label) => c + rowOf(label);
+  const plusMe = `(${r("C", "Asse")}+${r("C", "Service-Winner")}+${r("C", "Winner")}+${r("D", "Forced Errors")})`;
+  const minusMe = `(${r("C", "Doppelfehler")}+${r("C", "Unforced Errors")})`;
+  assert.equal(env.cell("Statistik", "C" + ratingRow), `=IF(${plusMe}+${minusMe}<5,"–",10*${plusMe}/(${plusMe}+${minusMe}))`);
+  const plusOpp = `(${r("D", "Asse")}+${r("D", "Service-Winner")}+${r("D", "Winner")}+${r("C", "Forced Errors")})`;
+  const minusOpp = `(${r("D", "Doppelfehler")}+${r("D", "Unforced Errors")})`;
+  assert.equal(env.cell("Statistik", "D" + ratingRow), `=IF(${plusOpp}+${minusOpp}<5,"–",10*${plusOpp}/(${plusOpp}+${minusOpp}))`);
+  assert.deepEqual(col(ratingRow).slice(3), ["", "", ""]);
   assert.ok(!Object.values(env.cells).some((v) => typeof v === "string" && v.includes('"column"')));
 
   // share tables below Bilanz, second one after the room for the first pie
-  assert.equal(env.cell("Statistik", "B62"), "Woher kommen meine Punkte?");
-  assert.equal(env.cell("Statistik", "C63"), "=C31");
-  assert.equal(env.cell("Statistik", "D63"), "=IFERROR(C63/C$70,0)");
-  assert.equal(env.cell("Statistik", "C70"), "=SUM(C63:C69)");
-  assert.equal(env.cell("Statistik", "B91"), "Wodurch verliere ich Punkte?");
-  assert.equal(env.cell("Statistik", "C96"), "=C46"); // own unforced errors
-  assert.equal(env.cell("Statistik", "C100"), "=SUM(C92:C94)");
+  const won = rowOf("Woher kommen meine Punkte?");
+  assert.ok(won > ratingRow);
+  assert.equal(env.cell("Statistik", "C" + (won + 1)), "=" + r("C", "Asse"));
+  assert.equal(env.cell("Statistik", "D" + (won + 1)), `=IFERROR(C${won + 1}/C$${won + 8},0)`);
+  assert.equal(env.cell("Statistik", "C" + (won + 8)), `=SUM(C${won + 1}:C${won + 7})`);
+  const lost = rowOf("Wodurch verliere ich Punkte?");
+  assert.equal(lost, won + 11 + 18); // table, then PIE_ROWS for the chart
+  assert.equal(env.cell("Statistik", "C" + (lost + 5)), "=" + r("C", "Unforced Errors")); // own unforced errors
+  assert.equal(env.cell("Statistik", "C" + (lost + 9)), `=SUM(C${lost + 1}:C${lost + 3})`);
   // nothing right of column G any more
   for (const key of Object.keys(env.cells)) {
     const [sheet, pos] = key.split("!");
@@ -393,8 +406,11 @@ test("setupStatistik adds the columns of app 0.6.0 to an older Matches sheet", (
   env.ctx.setupStatistik();
   const header = Array.from({ length: HEADER.length }, (_, i) => env.cell("Matches", colName(i + 1) + "1"));
   assert.deepEqual(header.slice(34), HEADER.slice(34)); // same order as the app sends them
-  // formulas then point to the new columns
-  assert.ok(env.cell("Statistik", "C44").includes(`$${colName(HEADER.indexOf("winner_vh_ich") + 1)}$2:`));
+  // formulas then point to the new columns (forehand row below "Winner")
+  let winnerRow = 12;
+  while (env.cell("Statistik", "B" + winnerRow) !== "Winner") winnerRow++;
+  assert.ok(env.cell("Statistik", "C" + (winnerRow + 1)).includes(`$${colName(HEADER.indexOf("winner_vh_ich") + 1)}$2:`));
+  assert.ok(env.cell("Statistik", "C" + (winnerRow + 3)).includes(`$${colName(HEADER.indexOf("winner_vo_ich") + 1)}$2:`));
 });
 
 test("setupStatistik can be run again and rebuilds the sheets", () => {

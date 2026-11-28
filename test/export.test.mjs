@@ -42,8 +42,9 @@ test("header has stable column names", () => {
   // contract: the first version's columns keep their place, new ones follow
   assert.equal(h.indexOf("ohne_kategorie_geg"), 33);
   assert.deepEqual(h.slice(34, 38), ["aufschlag1_pkt_ich", "aufschlag1_pkt_geg", "aufschlag1_gew_ich", "aufschlag1_gew_geg"]);
-  assert.deepEqual(h.slice(-2), ["forced_rh_ich", "forced_rh_geg"]);
-  for (const c of ["return2_gew_ich", "aufschlagspiele_gew_geg", "breakbaelle_verwertet_ich", "winner_vh_ich", "unforced_rh_geg"]) {
+  assert.deepEqual(h.slice(-2), ["forced_vo_ich", "forced_vo_geg"]);
+  for (const c of ["return2_gew_ich", "aufschlagspiele_gew_geg", "breakbaelle_verwertet_ich", "winner_vh_ich",
+    "unforced_rh_geg", "winner_vo_ich", "unforced_vo_geg"]) {
     assert.ok(h.includes(c), c);
   }
 });

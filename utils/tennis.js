@@ -10,7 +10,8 @@
 //     w: "me" | "opp",                                     point winner
 //     c: null | "ace" | "df" | "sw" | "winner" | "ue" | "fe", category
 //     s: 1 | 2 (optional)       first or second serve was played
-//     h: "vh" | "rh" (optional) forehand/backhand of the shot that ended
+//     h: "vh" | "rh" | "vo" (optional) forehand/backhand/volley (a smash
+//                               counts as volley) of the shot that ended
 //                               the point (winner: point winner, ue/fe:
 //                               the player who made the error)
 //   }]
@@ -131,7 +132,7 @@ function applyPoint(s, fmt, ad, p) {
     w: p.w,
     c: p.c || null,
     s: p.s === 1 || p.s === 2 ? p.s : null,
-    h: p.h === "vh" || p.h === "rh" ? p.h : null,
+    h: p.h === "vh" || p.h === "rh" || p.h === "vo" ? p.h : null,
     server,
     bp: inGame && gamePointFor(s, ad, other(server)), // break point
     gameEnd: inGame && gamePointFor(s, ad, p.w), // this point ends the game
@@ -235,12 +236,16 @@ function blankStats() {
     ueRh: 0,
     feVh: 0,
     feRh: 0,
+    winnerVo: 0, // volley incl. smash
+    ueVo: 0,
+    feVo: 0,
   };
 }
 
 function addStroke(st, key, h) {
   if (h === "vh") st[key + "Vh"] += 1;
   else if (h === "rh") st[key + "Rh"] += 1;
+  else if (h === "vo") st[key + "Vo"] += 1;
 }
 
 // Per-player stats. Errors are counted for the player who made them
@@ -342,6 +347,9 @@ export const STAT_KEYS = [
   "ueRh",
   "feVh",
   "feRh",
+  "winnerVo",
+  "ueVo",
+  "feVo",
 ];
 
 // Compact record stored in the match index (list + stats without
