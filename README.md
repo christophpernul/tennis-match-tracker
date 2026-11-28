@@ -81,7 +81,10 @@ grau = abgebrochen. Vollständige Matches zeigen die Sätze (`2:1`),
 abgebrochene den Stand beim Abbruch (`1:0`, `6:4 3:2`). *Filter* wechselt Alle → Vollständig →
 Abgebrochen. *Summe* zeigt die zusammengerechnete Statistik der gefilterten
 Matches (Siege/Niederlagen/Abbrüche), ein Tipp auf ein Match dessen
-Einzelstatistik mit Datum, Gegner und Format.
+Einzelstatistik mit Datum, Gegner und Format. *Löschen* schaltet in einen
+Löschmodus: Match antippen → *Ja, löschen* entfernt es endgültig von der Uhr
+(Index, `m_<id>.json` und ggf. `match.json`); im Google Sheet wird die Zeile
+von Hand gelöscht.
 
 Oben: Satzstand, z. B. `6:4  3:2` (`TB` im Tiebreak, `MTB` im Match-Tiebreak).
 Gelbes `(A)` am Namen = Aufschlag. Große Zahlen = Spielstand (0/15/30/40/AD,

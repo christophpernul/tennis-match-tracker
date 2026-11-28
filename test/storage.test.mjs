@@ -33,7 +33,7 @@ globalThis.hmFS = {
   },
 };
 
-const { saveMatch, loadMatch, loadIndex, archiveMatch, unarchiveMatch, loadExportState, saveExportState } = await import("../utils/storage.js");
+const { saveMatch, loadMatch, loadIndex, archiveMatch, unarchiveMatch, deleteMatch, loadExportState, saveExportState } = await import("../utils/storage.js");
 
 test("load returns null when nothing saved", () => {
   assert.equal(loadMatch(), null);
@@ -60,6 +60,25 @@ test("archive: upsert into index, newest first, unarchive removes", () => {
   unarchiveMatch(1);
   assert.deepEqual(loadIndex().map((e) => e.id), [2]);
   assert.ok(!files.has("m_1.json"));
+});
+
+test("deleteMatch removes archive entry, match file and matching current match", () => {
+  saveMatch({ id: 5, finished: true, points: [] });
+  archiveMatch({ id: 5, points: [] }, { id: 5, date: 500, status: "complete" });
+  archiveMatch({ id: 6, points: [] }, { id: 6, date: 600, status: "complete" });
+
+  deleteMatch(6); // not the current match: current file stays
+  assert.deepEqual(loadIndex().map((e) => e.id), [5, 2]);
+  assert.ok(!files.has("m_6.json"));
+  assert.equal(loadMatch().id, 5);
+
+  deleteMatch(5); // the current match: current file goes too
+  assert.deepEqual(loadIndex().map((e) => e.id), [2]);
+  assert.ok(!files.has("m_5.json"));
+  assert.equal(loadMatch(), null);
+
+  deleteMatch(999); // unknown id: no change, no error
+  assert.deepEqual(loadIndex().map((e) => e.id), [2]);
 });
 
 test("export state defaults to 0 and roundtrips", () => {
