@@ -13,7 +13,7 @@ import { FORMATS } from "./tennis.js";
 
 export const EXPORT_VERSION = 1;
 
-const FORMAT_EXPORT = {
+export const FORMAT_EXPORT = {
   bo1: "1 Satz",
   bo2: "2 Saetze + MTB",
   bo3: "Best of 3",
@@ -21,7 +21,7 @@ const FORMAT_EXPORT = {
 };
 
 // [suffix of column name, key in summary.me / summary.opp]
-const STAT_COLUMNS = [
+export const STAT_COLUMNS = [
   ["punkte", "points"],
   ["aufschlag_pkt", "servePts"],
   ["aufschlag_gew", "serveWon"],
