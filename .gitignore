@@ -5,3 +5,10 @@ dist/
 .DS_Store
 .env
 .env.*
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
