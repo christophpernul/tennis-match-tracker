@@ -13,6 +13,7 @@ Kategorie jedes Punktes (Ass, Winner, Fehler …), Statistik pro Match und
 - [7. Export nach Google Sheets](#7-export-nach-google-sheets)
 - [8. Zählregeln](#8-zählregeln)
 - [9. Tipps und Probleme](#9-tipps-und-probleme)
+- [10. Handy-App (Android)](#10-handy-app-android)
 
 ---
 
@@ -341,3 +342,73 @@ Wird `Code.gs` später geändert: *Bereitstellen → Bereitstellungen verwalten
 Gespeichert wird nur auf der Uhr (und nach dem Export im Google Sheet).
 Wird die App auf der Uhr deinstalliert, sind nicht exportierte Matches weg –
 vorher **Alle senden**.
+
+---
+
+## 10. Handy-App (Android)
+
+Dieselbe App fürs Handy: Matches zählen (gleiche Regeln und Fragen wie auf
+der Uhr), Match-Liste mit Filter, Summe und Einzelstatistik. Die Liste
+zeigt **alle Matches aus dem Google Sheet** – also auch die von der Uhr –
+plus die am Handy getrackten (Markierung *Handy*).
+
+### Installieren
+
+1. In **Chrome** auf dem Handy die Adresse der App öffnen
+   (`https://<github-name>.github.io/tennis-match-tracker/web/`).
+2. Chrome-Menü (⋮) → **Zum Startbildschirm hinzufügen** bzw.
+   **App installieren**. Danach startet sie wie eine normale App,
+   im Vollbild und auch ohne Internet.
+
+Updates kommen automatisch: nach einer neuen Version die App zweimal
+öffnen (beim ersten Mal wird im Hintergrund geladen).
+
+### Mit dem Google Sheet verbinden
+
+1. **Apps Script aktualisieren** (einmalig, nötig für das Lesen und Löschen):
+   im Sheet *Erweiterungen → Apps Script*, den Code durch die neue
+   [`apps-script/Code.gs`](../apps-script/Code.gs) ersetzen, dein Token
+   wieder eintragen, speichern. Dann *Bereitstellen → Bereitstellungen
+   verwalten → Bearbeiten (Stift) → Version: Neue Version → Bereitstellen*.
+   Die URL bleibt gleich, die Uhr exportiert unverändert weiter.
+2. In der Handy-App **Einstellungen** → dieselbe **Script-URL** und dasselbe
+   **Token** wie in der Zepp App eintragen → **Speichern & synchronisieren**.
+
+Unten auf der Start- und Listenseite steht der letzte Sync, z. B.
+„05.12. 18:30 24 Matches im Sheet“.
+
+### Bedienung
+
+| Uhr | Handy |
+|---|---|
+| Tippen links/rechts, obere/untere Taste | blaue / rote Hälfte antippen |
+| UNDO | **UNDO** unten |
+| obere Taste lang (Statistik) | **Statistik** oben links, Zurück führt ins Match |
+| untere Taste lang (Menü) | **Menü** oben rechts: Weiterspielen · Pausieren · Match beenden |
+| Buchstabenraster für den Namen | Tastatur, zuletzt gespielte Gegner (auch von der Uhr) |
+
+Fragen nach dem Punkt (1./2. Aufschlag, Kategorie, Vorhand/Rückhand/Volley),
+Countdowns, Ablauf bei Matchende, Fortsetzen, Löschmodus und Summe sind wie
+auf der Uhr. Das Display bleibt während des Matches an; das Handy vibriert
+bei jedem Punkt.
+
+### Synchronisieren
+
+- Am Handy getrackte Matches werden **nach Matchende automatisch** ins Sheet
+  geschrieben (gleiche Spalten wie der Uhr-Export). Ohne Internet bleiben
+  sie am Handy und werden beim nächsten Öffnen gesendet („… wartend“).
+- Die Liste lädt die Matches aus dem Sheet beim Öffnen; **Sync** in der
+  Liste lädt sofort neu. Uhr-Matches erscheinen also erst, wenn die Uhr
+  exportiert hat (Statistik → Export).
+- **Löschen** am Handy löscht das Match am Handy **und im Sheet**. Auf der
+  Uhr bleibt es gespeichert; *Alle senden* auf der Uhr bringt es zurück.
+
+| Meldung | Lösung |
+|---|---|
+| „Keine Verbindung zum Script“ | URL prüfen (endet auf `/exec`), Internet prüfen |
+| „Token falsch“ | Token wie in `Code.gs` eintragen |
+| „Apps Script zu alt …“ | Schritt 1 oben: neue `Code.gs` + **neue Version** bereitstellen |
+
+Am Handy getrackte Matches liegen im Speicher von Chrome. *Browserdaten
+löschen* für die Seite löscht sie – was schon im Sheet ist, kommt beim
+nächsten Sync zurück.

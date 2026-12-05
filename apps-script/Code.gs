@@ -2,7 +2,9 @@
  * Tennis Tracker -> Google Sheets
  *
  * Receives match rows from the Tennis Tracker watch app (via the side
- * service in the Zepp app) and writes them into the sheet "Matches".
+ * service in the Zepp app) and the phone app, and writes them into the
+ * sheet "Matches". The phone app also reads the rows back
+ * ({action: "list"}) and deletes matches ({action: "delete", ids}).
  * One row per match, identified by the column "id": a match that is
  * already in the sheet is updated, never duplicated.
  *
@@ -21,15 +23,18 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
     if (TOKEN && data.token !== TOKEN) return json_({ ok: false, error: "TOKEN" });
-    if (!data.columns || !data.rows) return json_({ ok: false, error: "BAD_REQUEST" });
-    var lock = LockService.getScriptLock();
-    lock.waitLock(20000);
-    try {
-      var result = upsertRows_(getSheet_(), data.columns, data.rows);
-      return json_({ ok: true, added: result.added, updated: result.updated });
-    } finally {
-      lock.releaseLock();
+    if (data.action === "list") return json_(listRows_(getSheet_()));
+    if (data.action === "delete") {
+      if (!Array.isArray(data.ids)) return json_({ ok: false, error: "BAD_REQUEST" });
+      return withLock_(function () {
+        return { ok: true, deleted: deleteRows_(getSheet_(), data.ids) };
+      });
     }
+    if (!data.columns || !data.rows) return json_({ ok: false, error: "BAD_REQUEST" });
+    return withLock_(function () {
+      var result = upsertRows_(getSheet_(), data.columns, data.rows);
+      return { ok: true, added: result.added, updated: result.updated };
+    });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }
@@ -38,6 +43,63 @@ function doPost(e) {
 // Open the /exec URL in a browser to check the deployment.
 function doGet() {
   return json_({ ok: true, info: "Tennis Tracker Export bereit" });
+}
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    return json_(fn());
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Phone app: all matches as { columns: header, rows: data rows }.
+ * Dates (e.g. "datum", which Sheets turns into a date) are sent as text.
+ */
+function listRows_(sheet) {
+  var lastCol = sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  if (!lastCol || lastRow < 1) return { ok: true, columns: [], rows: [] };
+  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  var columns = values[0].map(String);
+  var rows = values.slice(1).filter(function (r) {
+    return r.some(function (v) {
+      return v !== "";
+    });
+  });
+  rows = rows.map(function (r) {
+    return r.map(function (v) {
+      return v instanceof Date ? v.toISOString() : v;
+    });
+  });
+  return { ok: true, columns: columns, rows: rows };
+}
+
+/** Phone app: deletes the rows of the given match ids, returns the count. */
+function deleteRows_(sheet, ids) {
+  var lastCol = sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  if (!lastCol || lastRow < 2) return 0;
+  var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var idCol = header.indexOf("id");
+  if (idCol < 0) return 0;
+  var wanted = {};
+  ids.forEach(function (id) {
+    wanted[String(id)] = true;
+  });
+  var col = sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues();
+  var n = 0;
+  // bottom up, so the row numbers above stay valid
+  for (var i = col.length - 1; i >= 0; i--) {
+    if (wanted[String(col[i][0])]) {
+      sheet.deleteRow(i + 2);
+      n++;
+    }
+  }
+  return n;
 }
 
 function getSheet_() {

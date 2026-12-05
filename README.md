@@ -17,6 +17,7 @@ Diese README ist die technische Doku (Setup, Datenformat, Struktur).
 | 5 | Export per QR-Code | verworfen: QRCODE-Widget bei 280 px fehlerhaft (200 px ok), Export-Codes weiß/Absturz; Längengrenze nicht weiter untersucht |
 | 6 | Export per Side Service → Google Apps Script → Google Sheet | auf Gerät bestätigt, Apps Script per Test geprüft |
 | 7 | Fragen 1./2. Aufschlag und Vorhand/Rückhand/Volley, Spiele und Breakbälle, neue Export-Spalten (0.6.0) | Build ok, Logik per Unit-Test geprüft, Test auf Gerät offen |
+| 8 | Handy-App (Web-App für Android): Tracken, Liste, Statistik, Sync mit dem Google Sheet | im Browser gegen Fake-Apps-Script getestet, Sync-Logik per Unit-Test, Test auf dem Handy offen |
 
 ## Setup
 
@@ -235,6 +236,39 @@ alle gefilterten Matches summiert. Technik: versteckte Blätter `_Listen`
 die Match-Auswahl bei Filteränderung zurück. Die Web-App ist davon nicht
 betroffen, eine neue Bereitstellung ist dafür nicht nötig.
 
+## Handy-App (Android)
+
+Installierbare Web-App (PWA) in [`web/`](web/), Bedienung im
+[Benutzerhandbuch, Abschnitt 10](docs/BENUTZERHANDBUCH.md#10-handy-app-android).
+Sie importiert `utils/tennis.js` und `utils/export.js` direkt, Zählregeln
+und Statistik sind also dieselben wie auf der Uhr.
+
+- **Daten**: `localStorage` (`tt.match`, `tt.index`, `tt.m_<id>` wie
+  `match.json`/`matches.json`/`m_<id>.json` auf der Uhr), dazu `tt.remote`
+  (Cache des Sheets), `tt.outbox` (noch zu sendende/löschende ids),
+  `tt.settings` (Script-URL, Token – nur auf dem Gerät).
+- **Sync** (`web/sync.js`): POST an dieselbe Apps-Script-URL wie die Zepp
+  App, Body als `text/plain` (kein CORS-Preflight). Reihenfolge: ausstehende
+  Löschungen `{action:"delete", ids}` → neue Matches im Exportformat
+  `{columns, rows}` → `{action:"list"}` liefert `{columns, rows}` des Blatts
+  `Matches`. `utils/sheet.js` macht daraus wieder Einträge wie in
+  `matches.json` (getestet: Export → Sheet → zurück ergibt dieselbe
+  Statistik). Anzeige = Sheet ∪ Handy, Handy gewinnt bei gleicher `id`.
+- **Apps Script**: `list` und `delete` sind neu in `Code.gs`; nach dem
+  Update *neue Version* bereitstellen. Der Uhr-Export ist unverändert.
+- **Offline**: `web/sw.js` cacht die App-Dateien (stale-while-revalidate).
+  Bei Änderungen an Dateien `CACHE` in `sw.js` hochzählen, damit alte
+  Caches gelöscht werden.
+- **Hosting**: GitHub Pages über `.github/workflows/pages.yml` (Push auf
+  `main` mit Änderungen in `web/` oder `utils/`), einmalig *Settings → Pages
+  → Source: GitHub Actions*. Adresse:
+  `https://<user>.github.io/tennis-match-tracker/web/`. Das Repo ist
+  öffentlich; URL und Token stehen nie im Code, nur im Gerätespeicher.
+
+Lokal testen: Repo-Wurzel mit einem statischen Server ausliefern und
+`http://localhost:<port>/web/` öffnen (`.js` muss als JavaScript
+ausgeliefert werden).
+
 ## Regeln
 
 - Spiel: mit Vorteil oder No-Ad (bei 40:40 entscheidet ein Punkt), pro Match wählbar.
@@ -302,5 +336,8 @@ app-side/index.js         Side Service (Handy): Daten an Apps Script senden
 setting/index.js          Einstellungen in der Zepp App: Script-URL, Token
 shared/                   Bluetooth-Messaging aus der offiziellen OS-1.0-Vorlage
 apps-script/Code.gs       Google Apps Script für das Sheet (getestet mit Fake-Sheet)
+utils/sheet.js            Sheet-Zeilen zurück in Match-Einträge (Handy-App, getestet)
+web/                      Handy-App (PWA): app.js, store.js, sync.js, sw.js
+.github/workflows/        GitHub Pages für die Handy-App
 test/                     node --test
 ```

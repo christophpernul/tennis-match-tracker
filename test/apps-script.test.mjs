@@ -25,6 +25,9 @@ class FakeSheet {
   setFrozenRows(n) {
     this.frozen = n;
   }
+  deleteRow(row) {
+    this.cells.splice(row - 1, 1);
+  }
   getRange(row, col, nRows = 1, nCols = 1) {
     const sheet = this;
     return {
@@ -125,6 +128,31 @@ test("new columns from a newer app version are appended to the header", () => {
   assert.equal(res.ok, true);
   assert.deepEqual(sheet.cells[0], ["id", "a", "b"]);
   assert.deepEqual(sheet.cells[2], [2, "y", "z"]);
+});
+
+test("list returns header and rows for the phone app", () => {
+  const sheet = new FakeSheet();
+  const post = loadScript(sheet, "t");
+  assert.deepEqual(post({ token: "t", action: "list" }), { ok: true, columns: [], rows: [] });
+  const p = exportPayload([entry(1000, "Huber", 4), entry(2000, "Maier", 2)]);
+  post({ token: "t", ...p });
+  const res = post({ token: "t", action: "list" });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.columns, p.columns);
+  assert.deepEqual(res.rows, p.rows);
+  assert.deepEqual(post({ token: "x", action: "list" }), { ok: false, error: "TOKEN" });
+});
+
+test("delete removes the rows of the given ids", () => {
+  const sheet = new FakeSheet();
+  const post = loadScript(sheet, "t");
+  post({ token: "t", ...exportPayload([entry(1000, "A", 1), entry(2000, "B", 1), entry(3000, "C", 1)]) });
+  assert.deepEqual(post({ token: "t", action: "delete", ids: [1000, 3000, 999] }), { ok: true, deleted: 2 });
+  const res = post({ token: "t", action: "list" });
+  assert.deepEqual(res.rows.map((r) => r[0]), [2000]);
+  assert.deepEqual(post({ token: "t", action: "delete" }), { ok: false, error: "BAD_REQUEST" });
+  assert.deepEqual(post({ token: "x", action: "delete", ids: [2000] }), { ok: false, error: "TOKEN" });
+  assert.equal(sheet.cells.length, 2);
 });
 
 // ---------- Statistik-Blatt (setupStatistik) ----------
