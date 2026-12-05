@@ -18,6 +18,7 @@ Diese README ist die technische Doku (Setup, Datenformat, Struktur).
 | 6 | Export per Side Service → Google Apps Script → Google Sheet | auf Gerät bestätigt, Apps Script per Test geprüft |
 | 7 | Fragen 1./2. Aufschlag und Vorhand/Rückhand/Volley, Spiele und Breakbälle, neue Export-Spalten (0.6.0) | Build ok, Logik per Unit-Test geprüft, Test auf Gerät offen |
 | 8 | Handy-App (Web-App für Android): Tracken, Liste, Statistik, Sync mit dem Google Sheet | im Browser gegen Fake-Apps-Script getestet, Sync-Logik per Unit-Test, Test auf dem Handy offen |
+| 9 | Android-APK (WebView-Hülle um die Web-App), gebaut und veröffentlicht über GitHub Actions/Pages | Build in GitHub Actions, Test auf dem Handy offen |
 
 ## Setup
 
@@ -269,6 +270,33 @@ Lokal testen: Repo-Wurzel mit einem statischen Server ausliefern und
 `http://localhost:<port>/web/` öffnen (`.js` muss als JavaScript
 ausgeliefert werden).
 
+### Android-APK
+
+[`android/`](android/) ist eine kleine native Hülle (Java, eine Activity):
+ein WebView, das `web/` und `utils/{tennis,export,sheet}.js` als Assets
+ausliefert (`WebViewAssetLoader`, Origin
+`https://appassets.androidplatform.net`). Die Gradle-Task `copyWebAssets`
+kopiert die Dateien beim Build, die App ist also immer derselbe Code wie
+die Web-App und läuft offline. `window.TennisAndroid` (`keepScreenOn`,
+`vibrate`) ersetzt Wake Lock und Vibration API; der Service Worker wird in
+der APK nicht registriert. Daten liegen im `localStorage` der App
+(getrennt von Chrome).
+
+Gebaut wird nur in GitHub Actions (`.github/workflows/pages.yml`, Gradle
+8.11 + AGP 8.7, Android SDK des Runners). `versionCode` = Laufnummer des
+Workflows. Signiert wird mit dem Release-Schlüssel aus den Repo-Secrets
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`; dann liegt die APK unter
+`…/tennis-match-tracker/tennis-tracker.apk` und die Startseite
+([`pages/index.html`](pages/index.html)) zeigt den Download. Ohne Secrets
+entsteht nur eine Debug-APK als Workflow-Artefakt. **Den Keystore sicher
+aufbewahren**: ohne denselben Schlüssel lassen sich Updates nicht über die
+installierte App installieren (nur Deinstallieren + Neuinstallieren, dabei
+gehen die Handy-Daten verloren).
+
+Lokal bauen (optional, mit Android Studio oder SDK + Gradle):
+`cd android; gradle assembleDebug`.
+
 ## Regeln
 
 - Spiel: mit Vorteil oder No-Ad (bei 40:40 entscheidet ein Punkt), pro Match wählbar.
@@ -338,6 +366,8 @@ shared/                   Bluetooth-Messaging aus der offiziellen OS-1.0-Vorlage
 apps-script/Code.gs       Google Apps Script für das Sheet (getestet mit Fake-Sheet)
 utils/sheet.js            Sheet-Zeilen zurück in Match-Einträge (Handy-App, getestet)
 web/                      Handy-App (PWA): app.js, store.js, sync.js, sw.js
-.github/workflows/        GitHub Pages für die Handy-App
+android/                  Android-APK: WebView-Hülle um web/
+pages/                    Startseite auf GitHub Pages (Web-App + APK)
+.github/workflows/        Tests, APK-Build und GitHub Pages
 test/                     node --test
 ```
