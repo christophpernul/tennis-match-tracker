@@ -354,14 +354,29 @@ plus die am Handy getrackten (Markierung *Handy*).
 
 ### Installieren
 
-1. In **Chrome** auf dem Handy die Adresse der App öffnen
-   (`https://<github-name>.github.io/tennis-match-tracker/web/`).
-2. Chrome-Menü (⋮) → **Zum Startbildschirm hinzufügen** bzw.
-   **App installieren**. Danach startet sie wie eine normale App,
-   im Vollbild und auch ohne Internet.
+Startseite: `https://christophpernul.github.io/tennis-match-tracker/`.
+Dort gibt es zwei Wege, beide mit denselben Funktionen:
 
-Updates kommen automatisch: nach einer neuen Version die App zweimal
-öffnen (beim ersten Mal wird im Hintergrund geladen).
+**Android-App (APK)** – eine normale App:
+
+1. Auf der Startseite **Android-App (APK)** antippen und herunterladen.
+2. Die Datei öffnen. Beim ersten Mal fragt Android, ob Chrome Apps
+   installieren darf → *Einstellungen → Unbekannte Apps installieren* erlauben.
+   Play Protect warnt eventuell, weil die App nicht aus dem Play Store kommt
+   → *Trotzdem installieren*.
+3. **Update:** neue APK von der Startseite genauso installieren. Die Daten
+   (Matches, Script-URL, Token) bleiben erhalten.
+
+**Web-App** – ohne Installation einer APK:
+
+1. In **Chrome** *Web-App öffnen* (`…/tennis-match-tracker/web/`).
+2. Chrome-Menü (⋮) → **App installieren** bzw. **Zum Startbildschirm
+   hinzufügen**. Updates kommen automatisch (nach einer neuen Version die App
+   zweimal öffnen).
+
+APK und Web-App speichern getrennt voneinander. Wer wechselt, trägt
+Script-URL und Token neu ein; alles, was im Sheet ist, erscheint danach
+wieder. Nur eine von beiden zu benutzen ist am übersichtlichsten.
 
 ### Mit dem Google Sheet verbinden
 

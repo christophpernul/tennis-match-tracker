@@ -1,44 +1,113 @@
-# Publishes the phone app (web/ + the shared scoring code in utils/) on
-# GitHub Pages: https://<user>.github.io/tennis-match-tracker/web/
+# Builds the phone app and publishes it on GitHub Pages:
+#   https://<user>.github.io/tennis-match-tracker/        start page
+#   https://<user>.github.io/tennis-match-tracker/web/    web app (PWA)
+#   https://<user>.github.io/tennis-match-tracker/tennis-tracker.apk
 # One-time: Settings -> Pages -> Source: "GitHub Actions".
+#
+# The APK is signed with the release key from the repository secrets
+# ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD. Without them a debug APK is built (workflow
+# artifact, for testing only) and nothing is published as APK, because
+# every run would sign with another key and updates would fail.
 name: Handy-App (GitHub Pages)
 
 on:
   push:
     branches: [main]
-    paths: ["web/**", "utils/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "utils/**", "android/**", "pages/**", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["web/**", "utils/**", "android/**", "pages/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}web/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm test
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "file=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Kein Signierschlüssel (Secrets ANDROID_*): nur Debug-APK als Artefakt, keine APK auf Pages."
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            gradle --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../tennis-tracker.apk
+          else
+            gradle --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../tennis-tracker.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tennis-tracker-apk${{ steps.key.outputs.signed == 'true' && '' || '-debug' }}
+          path: tennis-tracker.apk
+          retention-days: 14
+
       - name: Build site
         run: |
           mkdir -p _site/utils
           cp -r web _site/web
           cp utils/tennis.js utils/export.js utils/sheet.js _site/utils/
-          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=web/"><a href="web/">Tennis Tracker</a>\n' > _site/index.html
-      - uses: actions/configure-pages@v5
+          cp pages/index.html _site/index.html
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            cp tennis-tracker.apk _site/tennis-tracker.apk
+            printf '{"version":"1.0.%s","bytes":%s}\n' "${{ github.run_number }}" "$(stat -c %s tennis-tracker.apk)" > _site/apk.json
+          fi
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4

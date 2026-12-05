@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Tennis Tracker</title>
+  <link rel="icon" href="web/icons/icon-192.png">
+  <style>
+    body { margin: 0; background: #000; color: #fff; font: 17px/1.45 system-ui, sans-serif; }
+    main { max-width: 480px; margin: 0 auto; padding: 40px 24px; display: flex; flex-direction: column; gap: 16px; }
+    img { width: 96px; height: 96px; align-self: center; border-radius: 24px; }
+    h1 { margin: 0 0 8px; text-align: center; font-size: 28px; }
+    a.btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 72px;
+      border-radius: 999px; color: #fff; text-decoration: none; font-size: 21px; font-weight: 600; }
+    a.btn small { font-size: 14px; font-weight: 400; opacity: .85; }
+    .web { background: #1565c0; } .apk { background: #2e7d32; }
+    p, li { color: #bdbdbd; font-size: 15px; } ol { margin: 0; padding-left: 20px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="web/icons/icon-192.png" alt="">
+    <h1>Tennis Tracker</h1>
+    <a class="btn web" href="web/">Web-App öffnen<small>in Chrome → Menü → App installieren</small></a>
+    <a class="btn apk" id="apk" href="tennis-tracker.apk" download hidden>Android-App (APK)<small id="apkinfo"></small></a>
+    <section id="apkhelp" hidden>
+      <p>APK installieren:</p>
+      <ol>
+        <li>Herunterladen und öffnen.</li>
+        <li>Beim ersten Mal erlauben, dass Chrome Apps installieren darf
+          (<i>Einstellungen → Unbekannte Apps installieren</i>).</li>
+        <li>Updates: neue APK genauso installieren, die Daten bleiben erhalten.</li>
+      </ol>
+      <p>Web-App und APK speichern getrennt: Script-URL und Token in der APK
+        einmal neu eintragen.</p>
+    </section>
+  </main>
+  <script>
+    // apk.json only exists when the workflow built a signed APK
+    fetch("apk.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!info) return;
+        document.getElementById("apkinfo").textContent =
+          "Version " + info.version + " · " + Math.round(info.bytes / 100000) / 10 + " MB";
+        document.getElementById("apk").hidden = false;
+        document.getElementById("apkhelp").hidden = false;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

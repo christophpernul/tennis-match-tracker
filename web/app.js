@@ -41,6 +41,9 @@ const FILTER_ORDER = ["all", "complete", "aborted"];
 const app = document.getElementById("app");
 let cleanup = null;
 
+// Inside the Android APK (android/): native helpers for screen and vibration.
+const native = window.TennisAndroid || null;
+
 // ---------- helpers ----------
 
 // h("div.cls", {onclick}, child, "text", ...)
@@ -71,7 +74,8 @@ function btn(label, cls, onclick, attrs) {
 
 function buzz(ms) {
   try {
-    if (navigator.vibrate) navigator.vibrate(ms);
+    if (native) native.vibrate(String(ms));
+    else if (navigator.vibrate) navigator.vibrate(ms);
   } catch (e) {
     // ignore
   }
@@ -374,6 +378,10 @@ const SERVE_LABELS = ["1. Aufschlag", "2. Aufschlag", "Doppelfehler"];
 let wakeLock = null;
 
 async function keepAwake() {
+  if (native) {
+    native.keepScreenOn(true);
+    return;
+  }
   try {
     if ("wakeLock" in navigator && document.visibilityState === "visible" && !wakeLock) {
       wakeLock = await navigator.wakeLock.request("screen");
@@ -385,6 +393,10 @@ async function keepAwake() {
 }
 
 function releaseWake() {
+  if (native) {
+    native.keepScreenOn(false);
+    return;
+  }
   if (wakeLock) {
     wakeLock.release().catch(() => {});
     wakeLock = null;
@@ -1024,7 +1036,7 @@ function viewSettings() {
 
 window.addEventListener("online", () => autoSync());
 
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+if (!native && "serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 

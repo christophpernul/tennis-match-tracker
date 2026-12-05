@@ -2,7 +2,7 @@
 // from the cache even without network on the court, and fetches newer
 // files in the background for the next start. Requests to the Apps Script
 // (other origin, POST) are not touched.
-const CACHE = "tennis-tracker-v1";
+const CACHE = "tennis-tracker-v2";
 const FILES = [
   "./",
   "index.html",

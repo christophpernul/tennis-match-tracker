@@ -1,0 +1,79 @@
+// Android shell around the phone web app: the files of web/ and the shared
+// scoring code of utils/ are copied into the APK assets at build time, so
+// the app works offline and is always the same code as the web app.
+//
+// Release signing comes from environment variables (GitHub Actions
+// secrets, see .github/workflows/pages.yml); without them only
+// assembleDebug makes an installable APK.
+plugins {
+    id "com.android.application"
+}
+
+def webAssetsDir = layout.buildDirectory.dir("webassets").get().asFile
+def repoRoot = rootProject.file("..")
+
+tasks.register("copyWebAssets", Sync) {
+    into webAssetsDir
+    from(new File(repoRoot, "web")) {
+        into "web"
+        exclude "sw.js" // no service worker needed inside the APK
+    }
+    from(new File(repoRoot, "utils")) {
+        into "utils"
+        include "tennis.js", "export.js", "sheet.js"
+    }
+}
+preBuild.dependsOn "copyWebAssets"
+
+def keystoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace "io.github.christophpernul.tennistracker"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "io.github.christophpernul.tennistracker"
+        minSdk 24
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
+        versionName System.getenv("APP_VERSION_NAME") ?: "dev"
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile) {
+                storeFile file(keystoreFile)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystoreFile ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += [webAssetsDir]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}
